@@ -1,60 +1,113 @@
-import '../marquee.css';
+import { useRef } from 'react';
+import { useLenis } from 'lenis/react';
+import { gsap, useGSAP } from '@/lib/gsap';
+import { useSafeMotion } from '@/hooks/useSafeMotion';
+import { marqueeTech, tech } from '@/data/stack';
 
-/* ── Tech logos via Devicons CDN ── */
-const TECHS = [
-  { name: 'React', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg' },
-  // { name: 'React Native', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/react/react-original.svg' },
-  { name: 'TypeScript', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/typescript/typescript-original.svg' },
-  { name: 'JavaScript', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/javascript/javascript-original.svg' },
-  { name: 'HTML5', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/html5/html5-original.svg' },
-  { name: 'CSS3', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/css3/css3-original.svg' },
-  { name: 'Tailwind', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/tailwindcss/tailwindcss-original.svg' },
-  { name: 'Node.js', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/nodejs/nodejs-original.svg' },
-  { name: 'Git', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/git/git-original.svg' },
-  { name: 'Vite', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vite/vite-original.svg' },
-  // { name: 'Figma', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/figma/figma-original.svg' },
-  { name: 'VS Code', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/vscode/vscode-original.svg' },
-];
+/** Drift speed in % of the track per second, and the cap on the scroll boost. */
+const BASE_SPEED = 1.6;
+const MAX_BOOST = 6;
 
-function TechItem({ name, icon }: { name: string; icon: string }) {
+const items = marqueeTech.map((id) => tech[id]);
+
+function Row() {
   return (
-    <div className="flex items-center justify-center mx-8 shrink-0 select-none">
-      <img
-        src={icon}
-        alt={name}
-        width={36}
-        height={36}
-        className="w-9 h-9 object-contain opacity-60 hover:opacity-100 transition-opacity duration-300"
-        draggable={false}
-      />
-    </div>
+    <>
+      {items.map((item) => (
+        <li key={item.id} className="flex shrink-0 items-center gap-2.5 px-6">
+          <img
+            src={item.icon}
+            alt=""
+            width={28}
+            height={28}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="h-7 w-7 object-contain"
+          />
+          <span className="whitespace-nowrap text-sm font-medium text-ink/75">{item.name}</span>
+        </li>
+      ))}
+    </>
   );
 }
 
+/**
+ * Technology strip. It drifts left while you scroll down and right while you
+ * scroll up, speeding up with scroll velocity; it pauses off-screen. With
+ * reduced motion it is a static, wrapped list.
+ */
 export function TechMarquee() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const scroll = useRef({ direction: 1, boost: 0 });
+  const { reducedMotion } = useSafeMotion();
+
+  useLenis(({ direction, velocity }) => {
+    if (direction) scroll.current.direction = direction;
+    scroll.current.boost = Math.min(Math.abs(velocity) * 0.15, MAX_BOOST);
+  });
+
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      const track = trackRef.current;
+      if (reducedMotion || !root || !track) return;
+
+      const setX = gsap.quickSetter(track, 'xPercent') as (value: number) => void;
+      const wrap = gsap.utils.wrap(-50, 0);
+      let x = 0;
+      let boost = 0;
+      let visible = false;
+
+      const tick = (_time: number, deltaMs: number) => {
+        if (!visible) return;
+        const s = scroll.current;
+        boost += (s.boost - boost) * 0.1;
+        s.boost *= 0.9;
+        x = wrap(x - s.direction * (BASE_SPEED + boost) * (Math.min(deltaMs, 50) / 1000));
+        setX(x);
+      };
+
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+      });
+      observer.observe(root);
+      gsap.ticker.add(tick);
+      return () => {
+        gsap.ticker.remove(tick);
+        observer.disconnect();
+      };
+    },
+    { dependencies: [reducedMotion], scope: rootRef },
+  );
+
+  if (reducedMotion) {
+    return (
+      <ul aria-label="Technologies I work with" className="mx-auto flex max-w-5xl flex-wrap justify-center gap-y-4 px-6 py-6">
+        <Row />
+      </ul>
+    );
+  }
+
   return (
-    <div className="w-full overflow-hidden py-6 relative">
-
-      {/* Fade edges */}
-      <div
-        className="absolute inset-y-0 left-0 w-20 z-10 pointer-events-none"
-        style={{ background: 'linear-gradient(to right, #fff, transparent)' }}
-      />
-      <div
-        className="absolute inset-y-0 right-0 w-20 z-10 pointer-events-none"
-        style={{ background: 'linear-gradient(to left, #fff, transparent)' }}
-      />
-
-      {/* 4 copies — ensures full viewport is always covered */}
-      <div
-        className="flex w-max"
-        style={{ animation: 'marquee 40s linear infinite' }}
-      >
-        {[0, 1, 2, 3].flatMap((setIdx) =>
-          TECHS.map((t) => (
-            <TechItem key={`${t.name}-${setIdx}`} name={t.name} icon={t.icon} />
-          ))
-        )}
+    <div
+      ref={rootRef}
+      className="relative overflow-hidden py-6 [mask-image:linear-gradient(to_right,transparent,#000_8%,#000_92%,transparent)]"
+    >
+      <ul className="sr-only" aria-label="Technologies I work with">
+        {items.map((item) => (
+          <li key={item.id}>{item.name}</li>
+        ))}
+      </ul>
+      {/* Two identical halves; the track loops by moving exactly one half (-50%). */}
+      <div ref={trackRef} className="flex w-max will-change-transform" aria-hidden="true">
+        {[0, 1].map((half) => (
+          <ul key={half} className="flex">
+            <Row />
+            <Row />
+          </ul>
+        ))}
       </div>
     </div>
   );

@@ -2,47 +2,29 @@ import { useEffect, useRef, useState } from 'react';
 import { useLenis } from 'lenis/react';
 import { gsap, useGSAP } from '@/lib/gsap';
 import { duration, ease } from '@/lib/motion-tokens';
-import { MEDIA, matchesMedia } from '@/hooks/useSafeMotion';
+import { finishIntro, introPlaysOnLoad } from '@/lib/intro';
 
-const SESSION_KEY = 'mj:intro-played';
 const WORD = 'JAMAL';
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const SCRAMBLE_SECONDS = 0.45;
 /** Never hold the page longer than this waiting for fonts. */
 const FONT_WAIT_MS = 450;
 
-function introAlreadyPlayed(): boolean {
-  try {
-    return sessionStorage.getItem(SESSION_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markIntroPlayed() {
-  try {
-    sessionStorage.setItem(SESSION_KEY, '1');
-  } catch {
-    // Storage can be unavailable (e.g. some private modes). The intro just replays.
-  }
-}
-
 /**
  * Short intro wipe (≤ ~0.9 s): plays once per browser session, waits briefly for web
  * fonts, and is skipped entirely with reduced motion. Scrolling is paused while it shows.
  */
 export default function PageLoader() {
-  const [visible, setVisible] = useState(
-    () => !introAlreadyPlayed() && !matchesMedia(MEDIA.reducedMotion),
-  );
+  const [visible, setVisible] = useState(introPlaysOnLoad);
   const containerRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLParagraphElement>(null);
   const lenis = useLenis();
 
+  // Only undo our own stop(), so a drawer or modal that stopped Lenis later stays in control.
   useEffect(() => {
-    if (!lenis) return;
-    if (visible) lenis.stop();
-    else lenis.start();
+    if (!visible || !lenis) return;
+    lenis.stop();
+    return () => lenis.start();
   }, [visible, lenis]);
 
   useGSAP(
@@ -55,14 +37,13 @@ export default function PageLoader() {
       ]);
 
       const exit = contextSafe(() => {
+        // Entrances (the hero) start now, so they play under the outgoing wipe.
+        finishIntro();
         gsap.to(containerRef.current, {
           yPercent: -100,
           duration: duration.base,
           ease: ease.inOut,
-          onComplete: () => {
-            markIntroPlayed();
-            setVisible(false);
-          },
+          onComplete: () => setVisible(false),
         });
       });
 

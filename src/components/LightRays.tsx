@@ -1,5 +1,6 @@
-import { useRef, useEffect, useState } from 'react';
-import { Renderer, Program, Triangle, Mesh } from 'ogl';
+import { useEffect, useRef } from 'react';
+import { Mesh, Program, Renderer, Triangle } from 'ogl';
+import { subscribePointer } from '@/lib/pointer';
 
 export type RaysOrigin =
   | 'top-center'
@@ -27,18 +28,15 @@ interface LightRaysProps {
   className?: string;
 }
 
-const DEFAULT_COLOR = '#ffffff';
+type Vec2 = [number, number];
+type Vec3 = [number, number, number];
 
-const hexToRgb = (hex: string): [number, number, number] => {
+const hexToRgb = (hex: string): Vec3 => {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
   return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [1, 1, 1];
 };
 
-const getAnchorAndDir = (
-  origin: RaysOrigin,
-  w: number,
-  h: number
-): { anchor: [number, number]; dir: [number, number] } => {
+const getAnchorAndDir = (origin: RaysOrigin, w: number, h: number): { anchor: Vec2; dir: Vec2 } => {
   const outside = 0.2;
   switch (origin) {
     case 'top-left':
@@ -55,110 +53,15 @@ const getAnchorAndDir = (
       return { anchor: [0.5 * w, (1 + outside) * h], dir: [0, -1] };
     case 'bottom-right':
       return { anchor: [w, (1 + outside) * h], dir: [0, -1] };
-    default: // "top-center"
+    default:
       return { anchor: [0.5 * w, -outside * h], dir: [0, 1] };
   }
 };
 
-type Vec2 = [number, number];
-type Vec3 = [number, number, number];
+/** Device-pixel-ratio cap: 1.5 on small screens, 2 elsewhere. */
+const cappedDpr = () => Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2);
 
-interface Uniforms {
-  iTime: { value: number };
-  iResolution: { value: Vec2 };
-  rayPos: { value: Vec2 };
-  rayDir: { value: Vec2 };
-  raysColor: { value: Vec3 };
-  raysSpeed: { value: number };
-  lightSpread: { value: number };
-  rayLength: { value: number };
-  pulsating: { value: number };
-  fadeDistance: { value: number };
-  saturation: { value: number };
-  mousePos: { value: Vec2 };
-  mouseInfluence: { value: number };
-  noiseAmount: { value: number };
-  distortion: { value: number };
-}
-
-const LightRays: React.FC<LightRaysProps> = ({
-  raysOrigin = 'top-center',
-  raysColor = DEFAULT_COLOR,
-  raysSpeed = 1,
-  lightSpread = 1,
-  rayLength = 2,
-  pulsating = false,
-  fadeDistance = 1.0,
-  saturation = 1.0,
-  followMouse = true,
-  mouseInfluence = 0.1,
-  noiseAmount = 0.0,
-  distortion = 0.0,
-  className = ''
-}) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const uniformsRef = useRef<Uniforms | null>(null);
-  const rendererRef = useRef<Renderer | null>(null);
-  const mouseRef = useRef({ x: 0.5, y: 0.5 });
-  const smoothMouseRef = useRef({ x: 0.5, y: 0.5 });
-  const animationIdRef = useRef<number | null>(null);
-  const meshRef = useRef<Mesh | null>(null);
-  const cleanupFunctionRef = useRef<(() => void) | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
-  const observerRef = useRef<IntersectionObserver | null>(null);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-
-    observerRef.current = new IntersectionObserver(
-      entries => {
-        const entry = entries[0];
-        setIsVisible(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-
-    observerRef.current.observe(containerRef.current);
-
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-        observerRef.current = null;
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isVisible || !containerRef.current) return;
-
-    if (cleanupFunctionRef.current) {
-      cleanupFunctionRef.current();
-      cleanupFunctionRef.current = null;
-    }
-
-    const initializeWebGL = async () => {
-      if (!containerRef.current) return;
-
-      await new Promise(resolve => setTimeout(resolve, 10));
-
-      if (!containerRef.current) return;
-
-      const renderer = new Renderer({
-        dpr: Math.min(window.devicePixelRatio, 2),
-        alpha: true
-      });
-      rendererRef.current = renderer;
-
-      const gl = renderer.gl;
-      gl.canvas.style.width = '100%';
-      gl.canvas.style.height = '100%';
-
-      while (containerRef.current.firstChild) {
-        containerRef.current.removeChild(containerRef.current.firstChild);
-      }
-      containerRef.current.appendChild(gl.canvas);
-
-      const vert = `
+const vert = `
 attribute vec2 position;
 varying vec2 vUv;
 void main() {
@@ -166,7 +69,7 @@ void main() {
   gl_Position = vec4(position, 0.0, 1.0);
 }`;
 
-      const frag = `precision highp float;
+const frag = `precision highp float;
 
 uniform float iTime;
 uniform vec2  iResolution;
@@ -192,7 +95,7 @@ float noise(vec2 st) {
 }
 
 float rayStrength(vec2 raySource, vec2 rayRefDirection, vec2 coord,
-                  float seedA, float seedB, float speed) {
+            float seedA, float seedB, float speed) {
   vec2 sourceToCoord = coord - raySource;
   vec2 dirNorm = normalize(sourceToCoord);
   float cosAngle = dot(dirNorm, rayRefDirection);
@@ -228,11 +131,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
   }
 
   vec4 rays1 = vec4(1.0) *
-               rayStrength(rayPos, finalRayDir, coord, 36.2214, 21.11349,
-                           1.5 * raysSpeed);
+         rayStrength(rayPos, finalRayDir, coord, 36.2214, 21.11349,
+                     1.5 * raysSpeed);
   vec4 rays2 = vec4(1.0) *
-               rayStrength(rayPos, finalRayDir, coord, 22.3991, 18.0234,
-                           1.1 * raysSpeed);
+         rayStrength(rayPos, finalRayDir, coord, 22.3991, 18.0234,
+                     1.1 * raysSpeed);
 
   fragColor = rays1 * 0.5 + rays2 * 0.4;
 
@@ -260,124 +163,151 @@ void main() {
   gl_FragColor  = color;
 }`;
 
-      const uniforms: Uniforms = {
-        iTime: { value: 0 },
-        iResolution: { value: [1, 1] },
+/**
+ * Animated light rays (OGL, one WebGL context per mount).
+ * The context is created once and kept: rendering pauses while the canvas is
+ * off-screen or the tab is hidden, and stops for good if the context is lost.
+ * Sizing follows the container through a ResizeObserver. Pointer input comes
+ * from the shared listener in `lib/pointer`.
+ *
+ * Callers should not mount this under reduced motion or on low-power devices;
+ * the hero renders a static gradient instead.
+ */
+export default function LightRays({
+  raysOrigin = 'top-center',
+  raysColor = '#f4f4ed',
+  raysSpeed = 1,
+  lightSpread = 1,
+  rayLength = 2,
+  pulsating = false,
+  fadeDistance = 1.0,
+  saturation = 1.0,
+  followMouse = true,
+  mouseInfluence = 0.1,
+  noiseAmount = 0.0,
+  distortion = 0.0,
+  className = '',
+}: LightRaysProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
 
-        rayPos: { value: [0, 0] },
-        rayDir: { value: [0, 1] },
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
 
-        raysColor: { value: hexToRgb(raysColor) },
-        raysSpeed: { value: raysSpeed },
-        lightSpread: { value: lightSpread },
-        rayLength: { value: rayLength },
-        pulsating: { value: pulsating ? 1.0 : 0.0 },
-        fadeDistance: { value: fadeDistance },
-        saturation: { value: saturation },
-        mousePos: { value: [0.5, 0.5] },
-        mouseInfluence: { value: mouseInfluence },
-        noiseAmount: { value: noiseAmount },
-        distortion: { value: distortion }
-      };
-      uniformsRef.current = uniforms;
+    let renderer: Renderer;
+    try {
+      renderer = new Renderer({ dpr: cappedDpr(), alpha: true, antialias: false });
+    } catch {
+      return; // No WebGL: the section background shows through.
+    }
+    const gl = renderer.gl;
+    const canvas = gl.canvas as HTMLCanvasElement;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.display = 'block';
+    container.appendChild(canvas);
 
-      const geometry = new Triangle(gl);
-      const program = new Program(gl, {
-        vertex: vert,
-        fragment: frag,
-        uniforms
-      });
-      const mesh = new Mesh(gl, { geometry, program });
-      meshRef.current = mesh;
+    const uniforms = {
+      iTime: { value: 0 },
+      iResolution: { value: [1, 1] as Vec2 },
+      rayPos: { value: [0, 0] as Vec2 },
+      rayDir: { value: [0, 1] as Vec2 },
+      raysColor: { value: hexToRgb(raysColor) },
+      raysSpeed: { value: raysSpeed },
+      lightSpread: { value: lightSpread },
+      rayLength: { value: rayLength },
+      pulsating: { value: pulsating ? 1.0 : 0.0 },
+      fadeDistance: { value: fadeDistance },
+      saturation: { value: saturation },
+      mousePos: { value: [0.5, 0.5] as Vec2 },
+      mouseInfluence: { value: followMouse ? mouseInfluence : 0 },
+      noiseAmount: { value: noiseAmount },
+      distortion: { value: distortion },
+    };
+    const mesh = new Mesh(gl, {
+      geometry: new Triangle(gl),
+      program: new Program(gl, { vertex: vert, fragment: frag, uniforms }),
+    });
 
-      const updatePlacement = () => {
-        if (!containerRef.current || !renderer) return;
+    const place = () => {
+      renderer.dpr = cappedDpr();
+      const { clientWidth, clientHeight } = container;
+      renderer.setSize(clientWidth, clientHeight);
+      const w = clientWidth * renderer.dpr;
+      const h = clientHeight * renderer.dpr;
+      uniforms.iResolution.value = [w, h];
+      const { anchor, dir } = getAnchorAndDir(raysOrigin, w, h);
+      uniforms.rayPos.value = anchor;
+      uniforms.rayDir.value = dir;
+    };
+    const resizeObserver = new ResizeObserver(place);
+    resizeObserver.observe(container);
+    place();
 
-        renderer.dpr = Math.min(window.devicePixelRatio, 2);
+    const mouse = { x: 0.5, y: 0.5 };
+    const smoothMouse = { x: 0.5, y: 0.5 };
+    const unsubscribePointer = followMouse
+      ? subscribePointer(({ x, y }) => {
+          const rect = container.getBoundingClientRect();
+          mouse.x = (x - rect.left) / rect.width;
+          mouse.y = (y - rect.top) / rect.height;
+        })
+      : () => {};
 
-        const { clientWidth: wCSS, clientHeight: hCSS } = containerRef.current;
-        renderer.setSize(wCSS, hCSS);
+    let frame = 0;
+    let inView = false;
+    let pageVisible = !document.hidden;
+    let contextLost = false;
 
-        const dpr = renderer.dpr;
-        const w = wCSS * dpr;
-        const h = hCSS * dpr;
-
-        uniforms.iResolution.value = [w, h];
-
-        const { anchor, dir } = getAnchorAndDir(raysOrigin, w, h);
-        uniforms.rayPos.value = anchor;
-        uniforms.rayDir.value = dir;
-      };
-
-      const loop = (t: number) => {
-        if (!rendererRef.current || !uniformsRef.current || !meshRef.current) {
-          return;
-        }
-
-        uniforms.iTime.value = t * 0.001;
-
-        if (followMouse && mouseInfluence > 0.0) {
-          const smoothing = 0.92;
-
-          smoothMouseRef.current.x = smoothMouseRef.current.x * smoothing + mouseRef.current.x * (1 - smoothing);
-          smoothMouseRef.current.y = smoothMouseRef.current.y * smoothing + mouseRef.current.y * (1 - smoothing);
-
-          uniforms.mousePos.value = [smoothMouseRef.current.x, smoothMouseRef.current.y];
-        }
-
-        try {
-          renderer.render({ scene: mesh });
-          animationIdRef.current = requestAnimationFrame(loop);
-        } catch (error) {
-          console.warn('WebGL rendering error:', error);
-          return;
-        }
-      };
-
-      window.addEventListener('resize', updatePlacement);
-      updatePlacement();
-      animationIdRef.current = requestAnimationFrame(loop);
-
-      cleanupFunctionRef.current = () => {
-        if (animationIdRef.current) {
-          cancelAnimationFrame(animationIdRef.current);
-          animationIdRef.current = null;
-        }
-
-        window.removeEventListener('resize', updatePlacement);
-
-        if (renderer) {
-          try {
-            const canvas = renderer.gl.canvas;
-            const loseContextExt = renderer.gl.getExtension('WEBGL_lose_context');
-            if (loseContextExt) {
-              loseContextExt.loseContext();
-            }
-
-            if (canvas && canvas.parentNode) {
-              canvas.parentNode.removeChild(canvas);
-            }
-          } catch (error) {
-            console.warn('Error during WebGL cleanup:', error);
-          }
-        }
-
-        rendererRef.current = null;
-        uniformsRef.current = null;
-        meshRef.current = null;
-      };
+    const loop = (time: number) => {
+      frame = requestAnimationFrame(loop);
+      uniforms.iTime.value = time * 0.001;
+      if (followMouse) {
+        smoothMouse.x = smoothMouse.x * 0.92 + mouse.x * 0.08;
+        smoothMouse.y = smoothMouse.y * 0.92 + mouse.y * 0.08;
+        uniforms.mousePos.value = [smoothMouse.x, smoothMouse.y];
+      }
+      renderer.render({ scene: mesh });
     };
 
-    initializeWebGL();
-
-    return () => {
-      if (cleanupFunctionRef.current) {
-        cleanupFunctionRef.current();
-        cleanupFunctionRef.current = null;
+    const sync = () => {
+      const shouldRun = inView && pageVisible && !contextLost;
+      if (shouldRun && !frame) frame = requestAnimationFrame(loop);
+      if (!shouldRun && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
       }
     };
+
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    intersectionObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      pageVisible = !document.hidden;
+      sync();
+    };
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      contextLost = true;
+      sync();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    canvas.addEventListener('webglcontextlost', onContextLost);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      intersectionObserver.disconnect();
+      resizeObserver.disconnect();
+      unsubscribePointer();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.remove();
+    };
   }, [
-    isVisible,
     raysOrigin,
     raysColor,
     raysSpeed,
@@ -389,66 +319,14 @@ void main() {
     followMouse,
     mouseInfluence,
     noiseAmount,
-    distortion
+    distortion,
   ]);
-
-  useEffect(() => {
-    if (!uniformsRef.current || !containerRef.current || !rendererRef.current) return;
-
-    const u = uniformsRef.current;
-    const renderer = rendererRef.current;
-
-    u.raysColor.value = hexToRgb(raysColor);
-    u.raysSpeed.value = raysSpeed;
-    u.lightSpread.value = lightSpread;
-    u.rayLength.value = rayLength;
-    u.pulsating.value = pulsating ? 1.0 : 0.0;
-    u.fadeDistance.value = fadeDistance;
-    u.saturation.value = saturation;
-    u.mouseInfluence.value = mouseInfluence;
-    u.noiseAmount.value = noiseAmount;
-    u.distortion.value = distortion;
-
-    const { clientWidth: wCSS, clientHeight: hCSS } = containerRef.current;
-    const dpr = renderer.dpr;
-    const { anchor, dir } = getAnchorAndDir(raysOrigin, wCSS * dpr, hCSS * dpr);
-    u.rayPos.value = anchor;
-    u.rayDir.value = dir;
-  }, [
-    raysColor,
-    raysSpeed,
-    lightSpread,
-    raysOrigin,
-    rayLength,
-    pulsating,
-    fadeDistance,
-    saturation,
-    mouseInfluence,
-    noiseAmount,
-    distortion
-  ]);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current || !rendererRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      const y = (e.clientY - rect.top) / rect.height;
-      mouseRef.current = { x, y };
-    };
-
-    if (followMouse) {
-      window.addEventListener('mousemove', handleMouseMove);
-      return () => window.removeEventListener('mousemove', handleMouseMove);
-    }
-  }, [followMouse]);
 
   return (
     <div
       ref={containerRef}
-      className={`w-full h-full pointer-events-none z-[3] overflow-hidden relative ${className}`.trim()}
+      aria-hidden="true"
+      className={`pointer-events-none relative h-full w-full overflow-hidden ${className}`.trim()}
     />
   );
-};
-
-export default LightRays;
+}

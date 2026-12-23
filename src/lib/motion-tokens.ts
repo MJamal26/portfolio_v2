@@ -50,6 +50,8 @@ export const springs = {
   snappy: { type: 'spring', stiffness: 300, damping: 30 },
   gentle: { type: 'spring', stiffness: 120, damping: 14 },
   press: { type: 'spring', stiffness: 600, damping: 35 },
+  /** Low damping so a squashed button overshoots once on release (Sakuga "squashy"). */
+  squash: { type: 'spring', stiffness: 520, damping: 13 },
 } as const;
 
 /** ScrollTrigger start positions. */

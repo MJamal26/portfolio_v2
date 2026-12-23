@@ -132,3 +132,56 @@
 .swiper-wrapper {
   transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1) !important;
 }
+
+/* Slot-roll label (Lando): the second copy is a text-shadow, so screen readers
+   and copy/paste see the text once. Rolls on hover/focus of the nearest .group. */
+.slot-roll {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1.25;
+  vertical-align: top;
+}
+
+.slot-roll > span {
+  display: inline-block;
+  text-shadow: 0 1.25em currentColor;
+  transition: transform 0.45s cubic-bezier(0.65, 0.05, 0, 1);
+}
+
+@media (hover: hover) {
+  .group:hover .slot-roll > span {
+    transform: translateY(-1.25em);
+  }
+}
+
+.group:focus-visible .slot-roll > span {
+  transform: translateY(-1.25em);
+}
+
+/* Stack diagram: a short pulse travels each beam (path uses pathLength="1"). */
+.beam-pulse {
+  animation: beam-pulse 2.6s linear infinite;
+}
+
+@keyframes beam-pulse {
+  from {
+    stroke-dashoffset: 1.14;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Reduced-motion safety net for CSS animations and transitions. JS-driven motion
+   checks the same query itself (useSafeMotion / gsap.matchMedia / sakugaFx). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -27,56 +27,97 @@ export const siteConfig: SiteConfig = {
 
 // Hero Section
 export interface HeroConfig {
-  backgroundText: string;
+  brandName: string;
+  availability: string;
+  name: string;
+  /** The role line; `roleItalic` is set in Playfair Display italic. */
+  roleBefore: string;
+  roleItalic: string;
+  roleAfter: string;
+  intro: string;
+  milestones: { label: string; detail: string }[];
+  primaryCta: { label: string; href: string };
   heroImage: string;
   heroImageAlt: string;
-  brandName: string;
+  /** Section links, in page order. */
   navLinks: { label: string; href: string }[];
 }
 
 export const heroConfig: HeroConfig = {
-  backgroundText: "MOHAMED JAMAL",
+  brandName: "MJ",
+  availability: "Open to new opportunities",
+  name: "Mohamed Jamal",
+  roleBefore: "Full-stack & ",
+  roleItalic: "mobile",
+  roleAfter: " developer",
+  intro:
+    "I build React, React Native and Flutter apps, and the FastAPI, Node.js and GraphQL services behind them.",
+  milestones: [
+    { label: "Cyber Heals", detail: "Flutter & React" },
+    { label: "Safe Commute", detail: "100+ daily users" },
+  ],
+  primaryCta: { label: "View projects", href: "#projects" },
   heroImage: hero,
   heroImageAlt: "Portrait of Mohamed Jamal",
-  brandName: "MJ",
   navLinks: [
-    { label: "Home", href: "/" },
     { label: "About", href: "#about" },
+    { label: "Services", href: "#services" },
     { label: "Experience", href: "#experience" },
     { label: "Projects", href: "#projects" },
-    { label: "Services", href: "#services" },
     { label: "Contact", href: "#contact" },
   ],
 };
 
-// Intro Grid Section
-export interface PortfolioImage {
-  src: string;
-  alt: string;
+// About & Stack Section (tech lists: src/data/stack.ts)
+export interface AboutCard {
+  title: string;
+  body: string;
+  meta: string;
 }
 
-export interface IntroGridConfig {
-  titleLine1: string;
-  titleLine2: string;
+export interface AboutConfig {
+  index: string;
+  eyebrow: string;
+  titleRegular: string;
+  titleItalic: string;
   description: string;
-  portfolioImages: PortfolioImage[];
-  accentText: string;
+  diagramTitle: string;
+  diagramBody: string;
+  cards: AboutCard[];
 }
 
-export const introGridConfig: IntroGridConfig = {
-  titleLine1: "Web and mobile apps,",
-  titleLine2: "built to ship",
+export const aboutConfig: AboutConfig = {
+  index: "01",
+  eyebrow: "About",
+  titleRegular: "Web and mobile apps,",
+  titleItalic: "built to ship",
   description:
     "I'm Mohamed Jamal, a full-stack and mobile developer in Chennai. I build interfaces in React, React Native and Flutter, and the APIs behind them in FastAPI, Node.js and GraphQL. I work as a Junior Software Developer at Cyber Heals, after an internship at BlackDart Labs where I shipped React Native screens used daily on iOS and Android.",
-  // Retired in P2 (AGENT_SYNC.md §10.3): these images are being replaced.
-  portfolioImages: [
-    { src: "/portfolio-1.jpg", alt: "Dashboard interface" },
-    { src: "/portfolio-2.jpg", alt: "E-commerce interface" },
-    { src: "/portfolio-3.jpg", alt: "Mobile app screens" },
-    { src: "/portfolio-4.jpg", alt: "Landing page" },
-    { src: "/portfolio-5.jpg", alt: "Component library" },
+  diagramTitle: "From the screen to the server",
+  diagramBody:
+    "Most of what I build spans three layers: the client, the API it calls, and where the data and the deploy live.",
+  cards: [
+    {
+      title: "Web",
+      body: "React 18 and 19 with TypeScript: routed, typed apps built from reusable UI modules.",
+      meta: "React · TypeScript · Tailwind CSS",
+    },
+    {
+      title: "iOS & Android",
+      body: "React Native and Flutter apps from first screen to production release. Safe Commute serves 100+ daily active users.",
+      meta: "React Native · Flutter · Dart",
+    },
+    {
+      title: "APIs & cloud",
+      body: "REST and GraphQL services in FastAPI and Node.js, with MongoDB for data and DigitalOcean for deploys.",
+      meta: "FastAPI · Node.js · GraphQL · MongoDB",
+    },
+    {
+      title: "Engineer by training",
+      body: "B.E. Automobile Engineering, Bannari Amman Institute of Technology. A systems-engineering background, now applied to web and mobile software.",
+      meta: "2021–2025",
+    },
   ],
-  accentText: "Selected work · 2025–2026",
 };
 
 // Featured Projects Section (project data: src/data/projects.ts)
