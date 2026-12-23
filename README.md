@@ -1,74 +1,81 @@
-# AirLens - Portfolio Template
+# Mohamed Jamal — Portfolio
 
-A premium single-page portfolio template with a dark forest theme, featuring cinematic scroll animations, parallax effects, and a photography/creative-focused design.
+The personal site of Mohamed Jamal, a full-stack and mobile developer in Chennai, India. It is built with React 19, TypeScript and Vite.
 
-## Features
+[GitHub](https://github.com/MJamal26) · [LinkedIn](https://www.linkedin.com/in/mohamed-jamal-dev)
 
-- **Hero Section** - Full-screen parallax layered hero with large background text, cutout model image, and overlay text
-- **Intro Grid** - Split-line mask reveal title with masonry image grid featuring per-image directional clip-path reveals, Ken Burns zoom, and varied-depth parallax
-- **Services** - Two-column layout with animated heading and staggered service cards in a 2x2 grid
-- **Why Choose Me** - Feature cards with clip-path reveal animations, animated stat counters, and a wide landscape image with center-expand reveal
-- **Featured Projects** - Alternating layout project cards with clip-path reveals, parallax images, viewfinder overlays, and staggered text animations
-- **Testimonials** - Auto-playing Swiper carousel with hover color-invert effect and gradient fade overlays
-- **FAQ** - Radix UI accordion with staggered reveal animations and CTA button
-- **Footer** - Massive SVG logo text, three-column layout with contact info, navigation, and social links
+## What's on the site
 
-## Tech Stack
+One long home page and a projects page:
 
-- **React 19** + **TypeScript**
-- **Vite** - Build tool
-- **Tailwind CSS 3** - Utility-first styling
-- **GSAP** + **ScrollTrigger** - Scroll-driven animations and parallax
-- **Lenis** - Smooth scroll
-- **Swiper** - Testimonials carousel
-- **Radix UI** - Accessible accordion component
-- **Lucide React** - Icon library
+| Route | Content |
+| --- | --- |
+| `/` | Hero with an interactive portrait, then About & stack, Services, Experience, Selected work, Engineering principles, FAQ and Contact |
+| `/projects` | Every project, filterable by Mobile or Full-stack & web, each opening a detail sheet |
 
-## Quick Start
+## Highlights
+
+- **WebGL2 hero.** The portrait sits on a small fluid simulation and topographic contour lines. The cursor leaves a wake through it, and a toggle sweeps in an alternate portrait. The engine is hand-written (`src/components/hero/`): shaders compile in the background, the simulation sleeps when idle, and nothing draws while it is offscreen.
+- **Graceful fallbacks.** Phones, reduced motion, Save-Data and low-core devices get the static portrait and SVG contours, and never download the WebGL code. Any WebGL failure falls back the same way.
+- **Intro loader.** It draws an MJ monogram, plays once per browser session, and can be replayed from the footer.
+- **Sakuga FX.** An opt-in "Sakuga" mode (next to the default "Subtle") adds hand-drawn-style impact frames to a few interactions. They are drawn on one canvas that only runs while an effect is alive.
+- **Accessible by default.** Every animation respects `prefers-reduced-motion`. Hover-only effects are limited to real pointers, and focus rings follow the surface colour. Text meets WCAG AA contrast on both the dark and the light sections.
+- **Fast first load.** Fonts and tech icons are self-hosted. The portrait is served as responsive WebP. `/projects`, the project sheet and the hero canvas are lazy chunks.
+
+## Tech stack
+
+- **UI:** React 19, TypeScript, Tailwind CSS 3
+- **Build:** Vite 7
+- **Motion:** GSAP 3 (ScrollTrigger), Motion 12, Lenis smooth scroll
+- **Graphics:** raw WebGL2 (no 3D library) for the hero, a 2D canvas for Sakuga FX
+- **Components:** Radix UI (accordion, dialog), vaul (drawer), lucide-react icons
+- **Routing:** React Router 7
+
+## Getting started
+
+Requires Node.js 20.19+ or 22.12+ (the versions Vite 7 supports).
 
 ```bash
 npm install
-npm run dev
+npm run dev       # http://localhost:5173
 ```
 
-## Configuration
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Type-check (`tsc -b`), then build to `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run ESLint |
 
-All content is managed through `src/config.ts`. Each section has its own typed configuration object with empty placeholder values. Fill in the config objects to populate the site.
+## Editing content
 
-Each section has a null check - if the config is empty (no title and no array items), the section will not render.
+All copy and data live in a few files:
 
-### Config Objects
+- `src/config.ts`: profile, links and the text of every section
+- `src/data/projects.ts`: every project on `/projects`; `featured: true` also puts one on the home page. A project can also carry an optional `caseStudy`. A team project gets a `contribution` field, which says what I did on it, so the site never presents a team product as a solo build.
+- `src/data/stack.ts`: the technologies shown in the About section
+- `public/hero/`: the portrait at six widths (`hero-*.webp`) and the alternate portrait (`hero-alt-*.webp`)
+- `public/tech/`: technology icons
 
-- `siteConfig` - Site title, description, language
-- `heroConfig` - Background text, hero image, overlay text, brand name, navigation links
-- `introGridConfig` - Title lines, description, portfolio images, accent text
-- `featuredProjectsConfig` - Section titles, projects with images/descriptions
-- `servicesConfig` - Section titles, service items with icons
-- `whyChooseMeConfig` - Feature cards, stats, wide landscape image
-- `testimonialsConfig` - Testimonial cards with quotes and author info
-- `faqConfig` - FAQ items, CTA button
-- `footerConfig` - Logo, contact info, navigation, social links, copyright
+## Project structure
 
-## Required Images
+```
+src/
+  sections/     page sections, in page order (Hero … Footer)
+  pages/        the /projects page
+  components/   hero engine, navigation, project cards, contact, UI pieces
+  hooks/        motion, media-query and scroll helpers
+  lib/          GSAP setup, intro state, Sakuga FX, motion tokens
+  data/         projects and tech stack
+  providers/    Lenis smooth scroll
+```
 
-Place images in the `public/` directory:
+## Deploying
 
-- **Hero**: A cutout/transparent PNG for the hero model image (recommended: ~500px wide)
-- **Portfolio**: 5 images for the masonry grid (various aspect ratios)
-- **Featured Projects**: 1 image per project (4:3 aspect ratio recommended)
-- **Why Choose Me**: 2 portrait images (3:4 aspect ratio), 1 wide landscape (21:9 or 3:1 aspect ratio)
-- **Testimonials**: 1 avatar image per testimonial (square, small)
+`npm run build` outputs a static site in `dist/`, which any static host can serve. The site uses client-side routing, so the host must serve `index.html` for `/projects` too: a rewrite or SPA fallback rule.
 
-## Design
+## Credits
 
-- **Color Theme**: Deep forest charcoal (#0d1310) with off-white (#f4f4f4) alternating sections
-- **Typography**: Manrope (headings), Playfair Display (italic accents), DM Sans (body)
-- **Animations**: GSAP ScrollTrigger with clip-path reveals, parallax, scale effects, and staggered entrances
-- **Layout**: Alternating dark/light sections, max-width 7xl container
-
-## Notes
-
-- All animations use GSAP with ScrollTrigger for scroll-driven effects
-- Lenis provides smooth scroll behavior connected to GSAP ticker
-- The Swiper carousel auto-plays with configurable breakpoints
-- Service and footer icons use a string-to-component map (iconName field maps to Lucide icon components: Camera, Diamond, Users, Sparkles, Instagram, Twitter, Linkedin, Mail)
+- Tech icons: [Devicon](https://devicon.dev) v2.17.0 (MIT), self-hosted.
+- Fonts: Manrope, Playfair Display and JetBrains Mono, via Fontsource.
+- The Sakuga FX approach follows [sakuga-vfx](https://github.com/finktheartist/sakuga-vfx) by Justin Finkelman (MIT). The version here is an independent, smaller implementation; no code or artwork is copied from it.
