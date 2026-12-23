@@ -1,207 +1,126 @@
-import { useEffect, useRef } from 'react';
-import { gsap, ScrollTrigger } from '@/lib/gsap';
-import { Github, Linkedin, Mail, type LucideIcon } from 'lucide-react';
-import { footerConfig } from '../config';
-import CircularText from '../components/CircularText';
+import { useRef } from 'react';
+import { useLenis } from 'lenis/react';
+import { ArrowUp, ArrowUpRight, Github, Linkedin, Mail, type LucideIcon } from 'lucide-react';
+import { footerConfig, type SocialLink } from '@/config';
+import { CopyEmailPill } from '@/components/fx/CopyEmailPill';
+import { SquashLink } from '@/components/fx/SquashLink';
+import { LiveClock } from '@/components/nav/LiveClock';
+import { useReveal } from '@/hooks/useReveal';
+import { useSafeMotion } from '@/hooks/useSafeMotion';
 
-const iconMap: Record<string, LucideIcon> = {
-  Github,
-  Linkedin,
-  Mail,
-};
+const SOCIAL_ICONS: Record<SocialLink['iconName'], LucideIcon> = { Github, Linkedin, Mail };
 
+/** Contact finale and site footer (light surface). `id="contact"` is the nav's Contact target. */
 export function Footer() {
-  if (!footerConfig.logoText && !footerConfig.email && footerConfig.navLinks.length === 0) return null;
-  return <FooterSection />;
-}
-
-function FooterSection() {
   const footerRef = useRef<HTMLElement>(null);
-  const logoRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Logo — scale up + fade
-      ScrollTrigger.create({
-        trigger: logoRef.current,
-        start: 'top 88%',
-        onEnter: () => {
-          gsap.fromTo(
-            logoRef.current,
-            { y: 80, opacity: 0, scale: 0.9 },
-            { y: 0, opacity: 1, scale: 1, duration: 1.2, ease: 'power3.out' }
-          );
-        },
-        once: true,
-      });
-
-      // Content — fade up
-      ScrollTrigger.create({
-        trigger: contentRef.current,
-        start: 'top 88%',
-        onEnter: () => {
-          gsap.fromTo(
-            contentRef.current,
-            { y: 40, opacity: 0 },
-            { y: 0, opacity: 1, duration: 1, ease: 'power3.out', delay: 0.3 }
-          );
-        },
-        once: true,
-      });
-    }, footerRef);
-
-    return () => ctx.revert();
-  }, []);
+  const lenis = useLenis();
+  const { reducedMotion } = useSafeMotion();
+  useReveal(footerRef);
+  const f = footerConfig;
 
   return (
     <footer
       ref={footerRef}
       id="contact"
       data-surface="light"
-      className="relative w-full bg-white pt-24 md:pt-32 pb-8 overflow-hidden"
+      aria-labelledby="contact-title"
+      className="relative overflow-hidden bg-paper pt-24 text-ink md:pt-32"
     >
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        {/* Massive Logo */}
-        {footerConfig.logoText && (
-          <div ref={logoRef} className="opacity-0 mb-16 md:mb-24">
-            <svg
-              viewBox="0 0 600 100"
-              className="w-full h-auto max-h-[25vh]"
-              preserveAspectRatio="xMidYMid meet"
-            >
-              <text
-                x="50%"
-                y="50%"
-                dominantBaseline="middle"
-                textAnchor="middle"
-                className="fill-softblack font-sans font-extrabold"
-                style={{ fontSize: '90px', letterSpacing: '-0.03em' }}
-              >
-                {footerConfig.logoText}
-              </text>
-            </svg>
+      <div className="mx-auto max-w-7xl px-6 md:px-12">
+        <div data-reveal className="max-w-4xl">
+          <h2
+            id="contact-title"
+            className="text-balance text-[clamp(2.5rem,7vw,6rem)] font-extrabold leading-[0.98] tracking-[-0.04em]"
+          >
+            {f.titleRegular} <em className="font-serif font-normal italic tracking-[-0.02em]">{f.titleItalic}</em>
+          </h2>
+          <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-ink/70">{f.description}</p>
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <SquashLink href={`mailto:${f.email}`} icon={ArrowUpRight} tone="light">
+              Send email
+            </SquashLink>
+            <CopyEmailPill email={f.email} tone="light" />
           </div>
-        )}
+        </div>
 
-        {/* Footer Content */}
-        <div ref={contentRef} className="opacity-0">
-          <div className="grid md:grid-cols-3 gap-12 md:gap-8 mb-16">
-            {/* Contact Info */}
-            <div>
-              {footerConfig.contactLabel && (
-                <p className="text-softblack/50 text-sm font-body uppercase tracking-widest mb-4">
-                  {footerConfig.contactLabel}
-                </p>
-              )}
-              {footerConfig.email && (
-                <a
-                  href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(footerConfig.email)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`Email ${footerConfig.email}`}
-                  className="w-12 h-12 rounded-full bg-offwhite inline-flex items-center justify-center text-softblack/70 hover:bg-forest-dark hover:text-white transition-all duration-300"
-                >
-                  <Mail className="w-6 h-6" strokeWidth={1.5} />
-                </a>
-              )}
-              {footerConfig.locationText && (
-                <p className="mt-4 text-softblack/60 font-body text-sm whitespace-pre-line">
-                  {footerConfig.locationText}
-                </p>
-              )}
-            </div>
-
-            {/* Navigation */}
-            {footerConfig.navLinks.length > 0 && (
-              <div>
-                {footerConfig.navigationLabel && (
-                  <p className="text-softblack/50 text-sm font-body uppercase tracking-widest mb-4">
-                    {footerConfig.navigationLabel}
-                  </p>
-                )}
-                <nav className="space-y-3">
-                  {footerConfig.navLinks.map((link) => (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      className="block text-softblack/80 hover:text-softblack font-body transition-colors duration-300"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-            )}
-
-            {/* Social Links */}
-            <div>
-              {footerConfig.socialLabel && (
-                <p className="text-softblack/50 text-sm font-body uppercase tracking-widest mb-4">
-                  {footerConfig.socialLabel}
-                </p>
-              )}
-              {footerConfig.socialLinks.length > 0 && (
-                <div className="flex items-center gap-4">
-                  {footerConfig.socialLinks.map((social) => {
-                    const Icon = iconMap[social.iconName] || Mail;
-                    const isMailIcon = social.iconName === "Mail";
-                    const socialHref = isMailIcon
-                      ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(footerConfig.email)}`
-                      : social.href;
-                    return (
-                      <a
-                        key={social.label}
-                        href={socialHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={social.label}
-                        className="w-10 h-10 rounded-full bg-offwhite flex items-center justify-center text-softblack/70 hover:bg-forest-dark hover:text-white transition-all duration-300"
-                      >
-                        <Icon className="w-5 h-5" strokeWidth={1.5} />
-                      </a>
-                    );
-                  })}
-                </div>
-              )}
-              {footerConfig.tagline && (
-                <p className="mt-6 text-softblack/40 font-body text-sm whitespace-pre-line">
-                  {footerConfig.tagline}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Bottom Bar */}
-          <div className="pt-8 border-t border-softblack/10 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-softblack/40 font-body text-sm">
-              {footerConfig.copyright || `\u00A9 ${new Date().getFullYear()} All rights reserved.`}
+        <div data-reveal-stagger className="mt-20 grid grid-cols-2 gap-x-6 gap-y-10 border-t border-ink/10 pt-10 md:grid-cols-3">
+          <div>
+            <h3 className="font-mono text-xs text-ink/60">Based in</h3>
+            <p className="mt-4 text-[15px] leading-relaxed">
+              {f.location.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
             </p>
-            {footerConfig.bottomLinks.length > 0 && (
-              <div className="flex items-center gap-6 text-softblack/40 font-body text-sm">
-                {footerConfig.bottomLinks.map((link) => (
-                  <a key={link.label} href={link.href} className="hover:text-softblack transition-colors duration-300">
+            <p className="mt-2 font-mono text-xs text-ink/65">
+              <LiveClock /> IST
+            </p>
+          </div>
+
+          <nav aria-labelledby="footer-sections">
+            <h3 id="footer-sections" className="font-mono text-xs text-ink/60">
+              {f.navigationLabel}
+            </h3>
+            <ul className="mt-3">
+              {f.navLinks.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    className="inline-flex min-h-11 items-center text-[15px] underline-offset-4 hover:underline md:min-h-9"
+                  >
                     {link.label}
                   </a>
-                ))}
-              </div>
-            )}
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div>
+            <h3 className="font-mono text-xs text-ink/60">{f.socialLabel}</h3>
+            <ul className="mt-3">
+              {f.socialLinks.map((link) => {
+                const Icon = SOCIAL_ICONS[link.iconName];
+                const external = link.href.startsWith('http');
+                return (
+                  <li key={link.label}>
+                    <a
+                      href={link.href}
+                      {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+                      className="group inline-flex min-h-11 items-center gap-2.5 text-[15px] md:min-h-9"
+                    >
+                      <Icon className="h-4 w-4 text-ink/65 group-hover:text-signal-deep" strokeWidth={1.75} aria-hidden="true" />
+                      <span className="underline-offset-4 group-hover:underline">{link.label}</span>
+                      {external && <span className="sr-only">(opens in a new tab)</span>}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
+
+        </div>
+
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ink/10 py-6 text-sm text-ink/70">
+          <p>{f.copyright}</p>
+          <p className="font-mono text-xs">React · GSAP · Motion · Lenis</p>
+          <button
+            type="button"
+            onClick={() => lenis?.scrollTo(0, { immediate: reducedMotion })}
+            className="group inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-ink/15 px-4 font-semibold text-ink transition-colors duration-200 hover:border-ink/35"
+          >
+            Back to top
+            <ArrowUp className="h-4 w-4 transition-transform duration-200 [@media(hover:hover)]:group-hover:-translate-y-0.5" strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      {/* Decorative gradient */}
-      <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-offwhite to-transparent pointer-events-none" />
-
-      {/* Signature stamp — bottom-right corner, above copyright */}
-      <div className="absolute bottom-16 right-6 md:right-12 hidden md:block">
-        <CircularText
-          text="FULL-STACK • MOBILE • REACT • FLUTTER • "
-          spinDuration={18}
-          onHover="goBonkers"
-          className="!w-[110px] !h-[110px] text-softblack/25 !text-[10px]"
-        />
-      </div>
+      <p
+        aria-hidden="true"
+        className="select-none whitespace-nowrap px-4 text-center text-[clamp(2.5rem,10.5vw,11rem)] font-extrabold leading-[0.8] tracking-[-0.05em] text-ink/[0.07]"
+      >
+        {f.wordmark}
+      </p>
     </footer>
   );
 }

@@ -128,11 +128,6 @@
   }
 }
 
-/* Swiper easing for the Testimonials carousel (removed with Swiper in P3). */
-.swiper-wrapper {
-  transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1) !important;
-}
-
 /* Slot-roll label (Lando): the second copy is a text-shadow, so screen readers
    and copy/paste see the text once. Rolls on hover/focus of the nearest .group. */
 .slot-roll {

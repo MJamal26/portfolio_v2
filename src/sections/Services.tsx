@@ -1,141 +1,62 @@
-import { useEffect, useRef } from 'react';
-import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { useRef } from 'react';
 import { Cloud, Globe, Server, Smartphone, type LucideIcon } from 'lucide-react';
-import { servicesConfig } from '../config';
+import { servicesConfig, type ServiceItem } from '@/config';
+import { SectionHeader } from '@/components/SectionHeader';
+import { useReveal } from '@/hooks/useReveal';
 
-const iconMap: Record<string, LucideIcon> = {
-  Cloud,
-  Globe,
-  Server,
-  Smartphone,
-};
+const ICONS: Record<ServiceItem['iconName'], LucideIcon> = { Smartphone, Globe, Server, Cloud };
 
 export function Services() {
-  if (!servicesConfig.titleLine1 && servicesConfig.services.length === 0) return null;
+  if (servicesConfig.services.length === 0) return null;
   return <ServicesSection />;
 }
 
+/** Capabilities (dark surface): heading on the left, a numbered list on the right. */
 function ServicesSection() {
   const sectionRef = useRef<HTMLElement>(null);
-  const headingRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Heading — slide up
-      ScrollTrigger.create({
-        trigger: headingRef.current,
-        start: 'top 85%',
-        onEnter: () => {
-          gsap.fromTo(
-            headingRef.current,
-            { y: 60, opacity: 0 },
-            { y: 0, opacity: 1, duration: 1, ease: 'power3.out' }
-          );
-        },
-        once: true,
-      });
-
-      // Service cards — staggered slide up
-      const cards = gridRef.current?.querySelectorAll('.service-card');
-      if (cards) {
-        ScrollTrigger.create({
-          trigger: gridRef.current,
-          start: 'top 78%',
-          onEnter: () => {
-            gsap.fromTo(
-              cards,
-              { y: 60, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.9,
-                ease: 'power3.out',
-                stagger: 0.12,
-              }
-            );
-          },
-          once: true,
-        });
-      }
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
+  useReveal(sectionRef);
 
   return (
     <section
       ref={sectionRef}
       id="services"
-      className="relative w-full py-24 md:py-32 bg-forest-dark"
+      aria-labelledby="services-title"
+      className="relative bg-forest-dark py-24 text-paper md:py-32"
     >
-      <div className="max-w-7xl mx-auto px-6 md:px-12">
-        <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-start">
-          {/* Left Column - Heading */}
-          <div ref={headingRef} className="opacity-0">
-            {servicesConfig.subtitle && (
-              <p className="text-white/50 text-sm font-body uppercase tracking-widest mb-4">
-                {servicesConfig.subtitle}
-              </p>
-            )}
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-sans font-bold text-white tracking-tight leading-tight">
-              {servicesConfig.titleLine1}
-              <br />
-              <span className="font-serif italic font-normal text-white/80">
-                {servicesConfig.titleLine2Italic}
-              </span>
-            </h2>
-            {servicesConfig.description && (
-              <p className="mt-6 text-white/60 font-body text-base md:text-lg max-w-md leading-relaxed">
-                {servicesConfig.description}
-              </p>
-            )}
-          </div>
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 md:px-12 lg:grid-cols-12 lg:gap-16">
+        <SectionHeader
+          heading={servicesConfig}
+          titleId="services-title"
+          tone="dark"
+          className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start"
+        />
 
-          {/* Right Column - Services Grid */}
-          <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-white/10">
-            {servicesConfig.services.map((service, index) => {
-              const Icon = iconMap[service.iconName] || Globe;
-              return (
-                <div
-                  key={index}
-                  className="service-card group bg-forest-dark p-6 md:p-8 opacity-0 transition-all duration-500 hover:bg-forest-mid cursor-pointer"
-                >
-                  <div className="mb-4">
-                    <Icon className="w-8 h-8 text-white/70 group-hover:text-white transition-colors duration-300" strokeWidth={1.5} />
-                  </div>
-                  <h3 className="text-lg md:text-xl font-sans font-semibold text-white mb-3 group-hover:translate-x-1 transition-transform duration-300">
-                    {service.title}
-                  </h3>
-                  <p className="text-sm text-white/50 font-body leading-relaxed group-hover:text-white/70 transition-colors duration-300">
+        <ol data-reveal-stagger className="border-t border-paper/10 lg:col-span-7">
+          {servicesConfig.services.map((service, i) => {
+            const Icon = ICONS[service.iconName];
+            return (
+              <li
+                key={service.title}
+                className="group grid grid-cols-[auto_1fr] gap-x-5 gap-y-3 border-b border-paper/10 py-8 sm:grid-cols-[3rem_auto_1fr] sm:gap-x-6 md:py-10"
+              >
+                <span className="hidden pt-1 font-mono text-sm text-signal tabular-nums sm:block">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="grid h-11 w-11 place-items-center rounded-xl border border-paper/10 bg-forest-mid text-paper/75 transition-colors duration-200 [@media(hover:hover)]:group-hover:border-signal/40 [@media(hover:hover)]:group-hover:text-signal">
+                  <Icon className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                </span>
+                <div className="col-start-2 sm:col-start-3 sm:row-start-1">
+                  <h3 className="text-xl font-bold tracking-[-0.02em] md:text-2xl">{service.title}</h3>
+                  <p className="mt-2 max-w-xl text-pretty text-[15px] leading-relaxed text-paper/70 md:text-base">
                     {service.description}
                   </p>
-
-                  {/* Arrow indicator */}
-                  <div className="mt-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <svg
-                      className="w-5 h-5 text-white/60"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M17 8l4 4m0 0l-4 4m4-4H3"
-                      />
-                    </svg>
-                  </div>
+                  <p className="mt-4 font-mono text-xs text-paper/60">{service.meta}</p>
                 </div>
-              );
-            })}
-          </div>
-        </div>
+              </li>
+            );
+          })}
+        </ol>
       </div>
-
-      {/* Decorative element */}
-      <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
     </section>
   );
 }

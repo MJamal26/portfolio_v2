@@ -8,9 +8,9 @@ import { SmoothScroll } from './providers/SmoothScroll';
 import { Hero } from './sections/Hero';
 import { AboutAndStack } from './sections/AboutAndStack';
 import { Services } from './sections/Services';
-import { WhyChooseMe } from './sections/WhyChooseMe';
+import { ExperienceTimeline } from './sections/ExperienceTimeline';
 import { FeaturedProjects } from './sections/FeaturedProjects';
-import { Testimonials } from './sections/Testimonials';
+import { EngineeringPrinciples } from './sections/EngineeringPrinciples';
 import { FAQ } from './sections/FAQ';
 import { Footer } from './sections/Footer';
 import { AllProjectsPage } from './pages/AllProjectsPage';
@@ -31,9 +31,9 @@ function HomePage() {
       <Hero />
       <AboutAndStack />
       <Services />
-      <WhyChooseMe />
+      <ExperienceTimeline />
       <FeaturedProjects />
-      <Testimonials />
+      <EngineeringPrinciples />
       <FAQ />
       <Footer />
     </main>

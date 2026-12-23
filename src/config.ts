@@ -120,40 +120,29 @@ export const aboutConfig: AboutConfig = {
   ],
 };
 
-// Featured Projects Section (project data: src/data/projects.ts)
-export interface FeaturedProjectsConfig {
-  subtitle: string;
+// Section headers share one shape: `[index] eyebrow`, then a title with an italic part.
+export interface SectionHeading {
+  index: string;
+  eyebrow: string;
   titleRegular: string;
   titleItalic: string;
-  viewAllText: string;
+  description?: string;
 }
 
-export const featuredProjectsConfig: FeaturedProjectsConfig = {
-  subtitle: "Selected work",
-  titleRegular: "Featured",
-  titleItalic: "projects",
-  viewAllText: "All projects",
-};
-
-// Services Section
+// Services Section (dark)
 export interface ServiceItem {
-  iconName: string;
+  iconName: "Smartphone" | "Globe" | "Server" | "Cloud";
   title: string;
   description: string;
+  /** Tools, shown in mono under the description. */
+  meta: string;
 }
 
-export interface ServicesConfig {
-  subtitle: string;
-  titleLine1: string;
-  titleLine2Italic: string;
-  description: string;
-  services: ServiceItem[];
-}
-
-export const servicesConfig: ServicesConfig = {
-  subtitle: "Capabilities",
-  titleLine1: "What I",
-  titleLine2Italic: "build",
+export const servicesConfig: SectionHeading & { services: ServiceItem[] } = {
+  index: "02",
+  eyebrow: "Services",
+  titleRegular: "What I",
+  titleItalic: "build",
   description:
     "From the interface on the phone to the API behind it and the server it runs on.",
   services: [
@@ -162,133 +151,171 @@ export const servicesConfig: ServicesConfig = {
       title: "Cross-platform mobile",
       description:
         "iOS and Android apps with React Native and Flutter, from first screen to production release.",
+      meta: "React Native · Flutter · Dart",
     },
     {
       iconName: "Globe",
       title: "Full-stack web",
       description:
         "Responsive web apps in React and TypeScript, with routing, state and reusable UI modules.",
+      meta: "React · TypeScript · Tailwind CSS",
     },
     {
       iconName: "Server",
       title: "Backend & APIs",
       description:
         "REST and GraphQL APIs with FastAPI and Node.js (Express), backed by MongoDB.",
+      meta: "FastAPI · Node.js · GraphQL · MongoDB",
     },
     {
       iconName: "Cloud",
       title: "Cloud & delivery",
       description:
         "Deployments on DigitalOcean, Git and GitHub workflows, and performance work before release.",
+      meta: "DigitalOcean · Git · GitHub",
     },
   ],
 };
 
-// Experience Section (WhyChooseMe; becomes ExperienceTimeline in P3)
-export interface StatItem {
-  value: number;
-  suffix: string;
+// Experience Section (light)
+export interface ExperienceStat {
+  value: string;
   label: string;
 }
 
-export interface FeatureCard {
-  image: string;
-  imageAlt: string;
-  title: string;
-  description: string;
+export interface ExperienceEntry {
+  period: string;
+  role: string;
+  org: string;
+  /** City, or for education the university and grade. */
+  detail: string;
+  points: string[];
+  tech: string[];
 }
 
-export interface WhyChooseMeConfig {
-  subtitle: string;
-  titleRegular: string;
-  titleItalic: string;
-  statsLabel: string;
-  stats: StatItem[];
-  featureCards: FeatureCard[];
-  wideImage: string;
-  wideImageAlt: string;
-  wideTitle: string;
-  wideDescription: string;
-}
-
-export const whyChooseMeConfig: WhyChooseMeConfig = {
-  subtitle: "Experience",
+export const experienceConfig: SectionHeading & {
+  stats: ExperienceStat[];
+  entries: ExperienceEntry[];
+} = {
+  index: "03",
+  eyebrow: "Experience",
   titleRegular: "Where I've",
   titleItalic: "shipped",
-  statsLabel: "In numbers",
+  description:
+    "About a year in industry across two companies, after a degree in automobile engineering.",
   stats: [
-    { value: 1, suffix: " yr", label: "Industry experience" },
-    { value: 100, suffix: "+", label: "Daily active users on Safe Commute" },
-    { value: 3, suffix: "", label: "Platforms: web, iOS and Android" },
-    { value: 2, suffix: "", label: "Production stacks: React and Flutter" },
+    { value: "1 yr", label: "In industry" },
+    { value: "100+", label: "Daily users on Safe Commute" },
+    { value: "3", label: "Platforms: web, iOS and Android" },
+    { value: "2", label: "Production stacks: React and Flutter" },
   ],
-  featureCards: [
+  entries: [
     {
-      image: "/feature-1.jpg",
-      imageAlt: "Code on a laptop screen",
-      title: "Cyber Heals",
-      description:
-        "Junior Software Developer since Aug 2026. Flutter, React and Python apps, deployed on DigitalOcean.",
+      period: "Aug 2026 – Present",
+      role: "Junior Software Developer",
+      org: "Cyber Heals",
+      detail: "Chennai",
+      points: [
+        "Build and ship Flutter (Dart), React and Python apps for web and mobile.",
+        "Deploy and run services on DigitalOcean.",
+        "Work in Git and GitHub workflows.",
+      ],
+      tech: ["Flutter", "Dart", "React", "Python", "DigitalOcean"],
     },
     {
-      image: "/feature-2.jpg",
-      imageAlt: "Developer workspace",
-      title: "BlackDart Labs",
-      description:
-        "Software Engineer Intern, Dec 2025 – Jul 2026. React modules, React Native screens for Safe Commute, REST to GraphQL migration.",
+      period: "Dec 2025 – Jul 2026",
+      role: "Software Engineer Intern",
+      org: "BlackDart Labs",
+      detail: "Chennai",
+      points: [
+        "Built reusable React 18 UI modules.",
+        "Shipped React Native screens for Safe Commute, used by 100+ people a day on iOS and Android.",
+        "Migrated REST endpoints to GraphQL and worked on performance for biweekly production releases.",
+      ],
+      tech: ["React 18", "React Native", "GraphQL"],
+    },
+    {
+      period: "Nov 2021 – May 2025",
+      role: "B.E. Automobile Engineering",
+      org: "Bannari Amman Institute of Technology",
+      detail: "Anna University · CGPA 7.5/10",
+      points: [
+        "A systems-engineering foundation, now applied to web and mobile software.",
+      ],
+      tech: [],
     },
   ],
-  wideImage: "/wide-feature.jpg",
-  wideImageAlt: "Development workspace",
-  wideTitle: "From automobile engineering to software",
-  wideDescription:
-    "B.E. Automobile Engineering, Bannari Amman Institute of Technology (2021–2025). A systems-engineering background, now applied to web and mobile software.",
 };
 
-// Testimonials Section
-// Intentionally empty: no placeholder quotes (D-04). The section renders nothing
-// until real testimonials are added, and P3 replaces it with "How I ship".
+// Featured Projects Section (dark; project data: src/data/projects.ts)
+export const featuredProjectsConfig: SectionHeading & { viewAllText: string } = {
+  index: "04",
+  eyebrow: "Projects",
+  titleRegular: "Selected",
+  titleItalic: "work",
+  description: "Two mobile apps and a web storefront. Open one for the details.",
+  viewAllText: "All projects",
+};
+
+// Engineering Principles Section (light; replaces the old testimonials)
+// TODO(Mohamed): review the wording; each principle is tied to a fact from the resume.
+export interface Principle {
+  title: string;
+  body: string;
+  /** Where it shows up in real work, in mono. */
+  proof: string;
+}
+
+/** Real quotes only. Empty = the quotes row is not rendered. */
 export interface Testimonial {
-  id: number;
+  quote: string;
   name: string;
   role: string;
-  image: string;
-  quote: string;
 }
 
-export interface TestimonialsConfig {
-  subtitle: string;
-  titleRegular: string;
-  titleItalic: string;
+export const principlesConfig: SectionHeading & {
+  principles: Principle[];
   testimonials: Testimonial[];
-}
-
-export const testimonialsConfig: TestimonialsConfig = {
-  subtitle: "",
-  titleRegular: "",
-  titleItalic: "",
+} = {
+  index: "05",
+  eyebrow: "Principles",
+  titleRegular: "How I",
+  titleItalic: "ship",
+  principles: [
+    {
+      title: "Cross-platform parity",
+      body: "Web, iOS and Android should get the same features from one API. I build the clients in React, React Native and Flutter against a shared contract.",
+      proof: "React · React Native · Flutter",
+    },
+    {
+      title: "Typed end to end",
+      body: "TypeScript on the client and typed schemas on the server, so a changed field breaks the build instead of a screen. At BlackDart Labs I moved REST endpoints to GraphQL.",
+      proof: "TypeScript · GraphQL · FastAPI",
+    },
+    {
+      title: "Production discipline",
+      body: "Work that ships on a schedule: biweekly production releases at BlackDart Labs, and Git workflows with DigitalOcean deploys at Cyber Heals.",
+      proof: "Biweekly releases · DigitalOcean",
+    },
+  ],
   testimonials: [],
 };
 
-// FAQ Section
+// FAQ Section (dark)
 export interface FAQItem {
   id: string;
   question: string;
   answer: string;
 }
 
-export interface FAQConfig {
-  subtitle: string;
-  titleRegular: string;
-  titleItalic: string;
+export const faqConfig: SectionHeading & {
   ctaText: string;
   ctaButtonText: string;
   ctaHref: string;
   faqs: FAQItem[];
-}
-
-export const faqConfig: FAQConfig = {
-  subtitle: "FAQ",
+} = {
+  index: "06",
+  eyebrow: "FAQ",
   titleRegular: "Common",
   titleItalic: "questions",
   ctaText: "Have a project or role in mind?",
@@ -296,25 +323,25 @@ export const faqConfig: FAQConfig = {
   ctaHref: "#contact",
   faqs: [
     {
-      id: "1",
+      id: "stack",
       question: "What do you work with?",
       answer:
         "React and TypeScript on the web, React Native and Flutter on mobile, and FastAPI, Node.js and GraphQL on the backend, with MongoDB for data and DigitalOcean for deployment.",
     },
     {
-      id: "2",
+      id: "experience",
       question: "How much experience do you have?",
       answer:
         "About a year in industry. I've been a Junior Software Developer at Cyber Heals since August 2026. Before that I was a Software Engineer Intern at BlackDart Labs (December 2025 – July 2026), where I shipped React Native screens for Safe Commute, used by 100+ people a day, and helped migrate REST endpoints to GraphQL.",
     },
     {
-      id: "3",
+      id: "availability",
       question: "Are you open to new work?",
       answer:
         "Yes. I'm based in Chennai and open to remote work worldwide. The quickest way to reach me is email.",
     },
     {
-      id: "4",
+      id: "projects",
       question: "What kind of projects interest you?",
       answer:
         "Cross-platform mobile apps and full-stack web products, especially ones where one API serves both web and mobile clients.",
@@ -322,54 +349,40 @@ export const faqConfig: FAQConfig = {
   ],
 };
 
-// Footer Section
-export interface SocialLink {
-  iconName: string;
-  href: string;
-  label: string;
-}
-
+// Footer Section (light, id="contact")
 export interface FooterLink {
   label: string;
   href: string;
 }
 
-export interface FooterConfig {
-  logoText: string;
-  contactLabel: string;
-  email: string;
-  locationText: string;
-  navigationLabel: string;
-  navLinks: FooterLink[];
-  socialLabel: string;
-  socialLinks: SocialLink[];
-  tagline: string;
-  copyright: string;
-  bottomLinks: FooterLink[];
+export interface SocialLink {
+  iconName: "Github" | "Linkedin" | "Mail";
+  href: string;
+  label: string;
 }
 
-export const footerConfig: FooterConfig = {
-  logoText: "JAMAL",
-  contactLabel: "Get in touch",
+export const footerConfig = {
+  titleRegular: "Let's build something",
+  titleItalic: "reliable.",
+  description: "Tell me about the product, the team or the role. Email is the quickest way to reach me.",
   email: profile.email,
-  locationText: "Chennai, India\nOpen to remote work",
-  navigationLabel: "Navigation",
+  location: ["Chennai, India", "Open to remote work"],
+  navigationLabel: "Sections",
   navLinks: [
     { label: "About", href: "#about" },
+    { label: "Services", href: "#services" },
     { label: "Experience", href: "#experience" },
     { label: "Projects", href: "#projects" },
-    { label: "Services", href: "#services" },
     { label: "FAQ", href: "#faq" },
-  ],
+  ] satisfies FooterLink[],
   socialLabel: "Elsewhere",
   socialLinks: [
     { iconName: "Github", href: profile.github, label: "GitHub" },
     ...(profile.linkedin
-      ? [{ iconName: "Linkedin", href: profile.linkedin, label: "LinkedIn" }]
+      ? [{ iconName: "Linkedin", href: profile.linkedin, label: "LinkedIn" } as const]
       : []),
     { iconName: "Mail", href: `mailto:${profile.email}`, label: "Email" },
-  ],
-  tagline: "Web and mobile apps,\nshipped to production.",
+  ] satisfies SocialLink[],
+  wordmark: "Mohamed Jamal",
   copyright: `© ${new Date().getFullYear()} Mohamed Jamal`,
-  bottomLinks: [],
 };

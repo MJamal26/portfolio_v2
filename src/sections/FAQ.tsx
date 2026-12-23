@@ -1,84 +1,82 @@
 import { useRef } from 'react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { SectionHeader } from '@/components/SectionHeader';
+import { SquashLink } from '@/components/fx/SquashLink';
+import { faqConfig } from '@/config';
 import { useReveal } from '@/hooks/useReveal';
-import { faqConfig } from '../config';
+import { sakuga } from '@/lib/sakugaFx';
 
 export function FAQ() {
-  if (!faqConfig.titleRegular && faqConfig.faqs.length === 0) return null;
+  if (faqConfig.faqs.length === 0) return null;
   return <FAQSection />;
 }
 
+/** FAQ (dark surface). Opening an answer plays the Sakuga cape-whip ribbon on its question. */
 function FAQSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const triggers = useRef(new Map<string, HTMLButtonElement>());
   useReveal(sectionRef);
+
+  const onValueChange = (value: string) => {
+    const trigger = value ? triggers.current.get(value) : undefined;
+    if (trigger) sakuga.capeWhip(trigger);
+  };
 
   return (
     <section
       ref={sectionRef}
       id="faq"
-      className="relative w-full py-24 md:py-32 bg-forest-dark"
+      aria-labelledby="faq-title"
+      className="relative bg-forest-dark py-24 text-paper md:py-32"
     >
-      <div className="max-w-4xl mx-auto px-6 md:px-12">
-        {/* Section Header */}
-        <div data-reveal className="text-center mb-16 md:mb-20">
-          {faqConfig.subtitle && (
-            <p className="text-paper/60 text-sm font-body uppercase tracking-widest mb-4">
-              {faqConfig.subtitle}
-            </p>
-          )}
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-sans font-bold text-paper tracking-tight text-balance">
-            {faqConfig.titleRegular} <span className="font-serif italic font-normal text-paper/80">{faqConfig.titleItalic}</span>
-          </h2>
-        </div>
-
-        {/* FAQ Accordion — items reveal one after another */}
-        <Accordion type="single" collapsible className="space-y-4" data-reveal-stagger>
-          {faqConfig.faqs.map((faq) => (
-            <AccordionItem
-              key={faq.id}
-              value={faq.id}
-              className="border-0 bg-forest-mid rounded-lg overflow-hidden"
-            >
-              <AccordionTrigger className="px-6 py-5 hover:no-underline hover:bg-forest-light/40 transition-colors duration-300 group">
-                <span className="text-left font-sans font-medium text-paper text-base md:text-lg pr-4 group-hover:text-paper/90">
-                  {faq.question}
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="px-6 pb-6 pt-0">
-                <p className="text-paper/70 font-body text-base leading-relaxed text-pretty">
-                  {faq.answer}
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-
-        {/* CTA */}
-        {(faqConfig.ctaText || faqConfig.ctaButtonText) && (
-          <div data-reveal className="mt-16 text-center">
-            {faqConfig.ctaText && (
-              <p className="text-paper/60 font-body text-sm mb-4">
-                {faqConfig.ctaText}
-              </p>
-            )}
-            {faqConfig.ctaButtonText && (
-              <a
-                href={faqConfig.ctaHref || '#contact'}
-                className="inline-flex items-center gap-2 px-8 py-4 bg-signal text-forest-dark font-sans font-semibold text-sm rounded-full hover:bg-paper transition-colors duration-300"
-              >
-                {faqConfig.ctaButtonText}
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                </svg>
-              </a>
-            )}
+      <div className="mx-auto grid max-w-7xl gap-12 px-6 md:px-12 lg:grid-cols-12 lg:gap-16">
+        <SectionHeader
+          heading={faqConfig}
+          titleId="faq-title"
+          tone="dark"
+          className="lg:sticky lg:top-28 lg:col-span-5 lg:self-start"
+        >
+          <div className="mt-10 hidden lg:block">
+            <p className="text-[15px] text-paper/70">{faqConfig.ctaText}</p>
+            <SquashLink href={faqConfig.ctaHref} className="mt-4">
+              {faqConfig.ctaButtonText}
+            </SquashLink>
           </div>
-        )}
+        </SectionHeader>
+
+        <div className="lg:col-span-7">
+          <Accordion
+            type="single"
+            collapsible
+            onValueChange={onValueChange}
+            data-reveal-stagger
+            className="border-t border-paper/10"
+          >
+            {faqConfig.faqs.map((faq) => (
+              <AccordionItem key={faq.id} value={faq.id} className="border-b border-paper/10">
+                <AccordionTrigger
+                  ref={(el: HTMLButtonElement | null) => {
+                    if (el) triggers.current.set(faq.id, el);
+                    else triggers.current.delete(faq.id);
+                  }}
+                  className="min-h-11 items-center rounded-none py-6 text-left text-lg font-semibold tracking-[-0.01em] hover:no-underline md:text-xl [&>svg]:size-5 [&>svg]:text-paper/60"
+                >
+                  {faq.question}
+                </AccordionTrigger>
+                <AccordionContent className="pb-6 pr-8">
+                  <p className="max-w-2xl text-pretty text-base leading-relaxed text-paper/70">{faq.answer}</p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+
+          <div data-reveal className="mt-12 lg:hidden">
+            <p className="text-[15px] text-paper/70">{faqConfig.ctaText}</p>
+            <SquashLink href={faqConfig.ctaHref} className="mt-4">
+              {faqConfig.ctaButtonText}
+            </SquashLink>
+          </div>
+        </div>
       </div>
     </section>
   );

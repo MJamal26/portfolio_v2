@@ -32,6 +32,8 @@ export interface Project {
   highlights: string[];
   tech: string[];
   deviceType: 'phone' | 'browser';
+  /** Where and in what capacity it was built, when that's part of the story. */
+  role?: string;
   /** Honest availability label, shown when there is no public link. */
   status: string;
   links: ProjectLinks;
@@ -76,6 +78,7 @@ export const projects: Project[] = [
     ],
     tech: ['React Native'],
     deviceType: 'phone',
+    role: 'Software Engineer Intern, BlackDart Labs',
     status: 'In production · private repository',
     links: {},
     featured: true,
@@ -114,3 +117,10 @@ export const projects: Project[] = [
 ];
 
 export const featuredProjects = projects.filter((p) => p.featured);
+
+export const categoryLabel = (id: ProjectCategory): string =>
+  projectCategories.find((c) => c.id === id)?.label ?? id;
+
+/** Projects in a category, or all of them. */
+export const projectsIn = (category: ProjectCategory | 'all'): Project[] =>
+  category === 'all' ? projects : projects.filter((p) => p.category === category);
