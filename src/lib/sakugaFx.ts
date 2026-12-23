@@ -495,7 +495,44 @@ function kira(target: Target) {
   });
 }
 
-export const sakuga = { impactCopy, squash, flashStep, capeWhip, kira };
+/**
+ * Boot spark for the page loader: a ring of cel wedges flies off the target's outline,
+ * with glints on two corners. Sakuga mode adds the "起動!" (start-up) sound effect.
+ */
+function bootSpark(target: Target) {
+  const s = spot(target);
+  const loud = mode === 'sakuga';
+  const seed = newSeed();
+  const rx = s.w / 2 + 12 * s.scale;
+  const ry = s.h / 2 + 12 * s.scale;
+  const RAYS = 10;
+
+  spawn(0.55, (c, k, step) => {
+    const rand = rng(seed + step);
+    const p = s.palette;
+    const e = easeOut(k);
+
+    for (let i = 0; i < RAYS; i++) {
+      const angle = (i / RAYS) * Math.PI * 2 + 0.31;
+      const jitter = 0.8 + rand() * 0.4;
+      const ox = s.x + Math.cos(angle) * rx;
+      const oy = s.y + Math.sin(angle) * ry;
+      const r0 = (4 + 30 * e) * s.scale * jitter;
+      const r1 = (20 + 58 * e) * s.scale * jitter;
+      cel(c, wedge(ox, oy, angle, r0, r1, 7 * (1 - k) * s.scale + 1), p, 1.5, i % 2 === 0 ? p.accent : p.ink);
+    }
+
+    const glint = 11 * s.scale * Math.sin(k * Math.PI) ** 0.6;
+    if (glint > 0.5) {
+      cel(c, sparkle(s.x + s.w / 2, s.y - s.h / 2, glint), p, 1, p.accent);
+      cel(c, sparkle(s.x - s.w / 2, s.y + s.h / 2, glint * 0.6), p, 1, p.accent);
+    }
+
+    if (loud) sfx(c, '起動!', s.x + s.w / 2 + 26 * s.scale, s.y - s.h / 2 - 22 * s.scale, k, p, 24 * s.scale);
+  });
+}
+
+export const sakuga = { impactCopy, squash, flashStep, capeWhip, kira, bootSpark };
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

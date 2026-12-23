@@ -1,30 +1,91 @@
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { gsap, SplitText, useGSAP } from '@/lib/gsap';
 import { distance, duration, ease, stagger } from '@/lib/motion-tokens';
 import { heroConfig, profile } from '@/config';
-import { MEDIA, useSafeMotion } from '@/hooks/useSafeMotion';
-import { deadZone, subscribePointer } from '@/lib/pointer';
-import { onIntroDone } from '@/lib/intro';
+import { useSafeMotion } from '@/hooks/useSafeMotion';
+import { useFxMode } from '@/hooks/useFxMode';
+import { onIntroDone, onIntroReplay } from '@/lib/intro';
+import { NOISE_TEXTURE } from '@/lib/textures';
+import { cn } from '@/lib/utils';
 import { SquashLink } from '@/components/fx/SquashLink';
 import { CopyEmailPill } from '@/components/fx/CopyEmailPill';
+import { HeroContours } from '@/components/hero/HeroContours';
+import { HeroTelemetryCard } from '@/components/hero/HeroTelemetryCard';
 
-// WebGL rays (OGL) load as their own chunk, and only when they will run (not under
-// reduced motion or low power). The static glow shows until then and instead.
-const LightRays = lazy(() => import('@/components/LightRays'));
-const raysFallback = (
-  <div className="h-full w-full bg-[radial-gradient(ellipse_70%_55%_at_50%_-10%,rgba(228,236,214,0.14),transparent_70%)]" />
-);
+// The WebGL layer is its own chunk, loaded only where it will run.
+const HeroPortraitCanvas = lazy(() => import('@/components/hero/HeroPortraitCanvas'));
 
-const NOISE = `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+const prefersSaveData = () =>
+  typeof navigator !== 'undefined' &&
+  Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 
-/** Max pointer shift of the portrait, in px (desktop only). */
-const DEPTH = { x: 16, y: 10 };
+/** Runs `callback` when the browser is idle (or after a short delay where that is unsupported). */
+function whenIdle(callback: () => void): () => void {
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(callback, { timeout: 2000 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(callback, 600);
+  return () => window.clearTimeout(id);
+}
 
+type CanvasState = 'loading' | 'ready' | 'lost';
+
+/**
+ * Hero: four layers on a dark stage.
+ * L0 glow, grain and static contour rings · L1 the name, set huge behind the figure ·
+ * L2 the portrait (a plain <img>, then the WebGL canvas once it is ready) · L3 copy and
+ * CTAs bottom-left, recent work and the X-ray toggle bottom-right.
+ *
+ * The canvas starts after the intro, when the browser is idle, and only without reduced
+ * motion, low power or Save-Data. It takes over drawing the portrait only after the
+ * entrance has finished, so the two never disagree on where the figure is.
+ */
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
-  const { reducedMotion, lowPower } = useSafeMotion();
-  const showRays = !reducedMotion && !lowPower;
-  const { name, availability, roleBefore, roleItalic, roleAfter, intro, milestones, primaryCta } = heroConfig;
+  const slotRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const { reducedMotion, lowPower, canHover } = useSafeMotion();
+  const [fxMode] = useFxMode();
+  const { name, availability, roleBefore, roleItalic, roleAfter, intro, milestones, primaryCta, heroImage } = heroConfig;
+  const [firstName, ...rest] = name.split(' ');
+  const lastName = rest.join(' ');
+
+  const canvasAllowed = !reducedMotion && !lowPower && !prefersSaveData();
+  const [canvasWanted, setCanvasWanted] = useState(false);
+  const [canvas, setCanvas] = useState<CanvasState>('loading');
+  const [allowedBefore, setAllowedBefore] = useState(canvasAllowed);
+  const [entranceDone, setEntranceDone] = useState(false);
+  const [xray, setXray] = useState(false);
+
+  // A canvas that is turned off and on again must report ready again before it takes over.
+  if (allowedBefore !== canvasAllowed) {
+    setAllowedBefore(canvasAllowed);
+    setCanvas('loading');
+    setXray(false);
+  }
+
+  const live = canvasAllowed && canvasWanted && canvas === 'ready';
+  const handoff = live && entranceDone;
+
+  useEffect(() => {
+    if (!canvasAllowed) return;
+    let cancelIdle = () => {};
+    const cancelDone = onIntroDone(() => {
+      cancelIdle = whenIdle(() => setCanvasWanted(true));
+    });
+    return () => {
+      cancelDone();
+      cancelIdle();
+    };
+  }, [canvasAllowed]);
+
+  const onCanvasReady = useCallback(() => setCanvas('ready'), []);
+  const onCanvasLost = useCallback(() => {
+    setCanvas('lost');
+    setXray(false);
+  }, []);
+  const toggleXray = useCallback(() => setXray((on) => !on), []);
 
   useGSAP(
     () => {
@@ -34,42 +95,44 @@ export function Hero() {
       const mm = gsap.matchMedia();
 
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // Accent block wipes across the name while its words rise out of their masks.
+        // Signal blocks wipe across each line of the name while its words rise out of masks.
         const split = SplitText.create(q('[data-hero-name]'), { type: 'words', mask: 'words', aria: 'auto' });
-        const wipe = q('[data-hero-wipe]');
-        const tl = gsap.timeline({ paused: true });
-        tl.fromTo(wipe, { scaleX: 0, transformOrigin: '0% 50%' }, { scaleX: 1, duration: duration.base, ease: ease.signature })
-          .set(wipe, { transformOrigin: '100% 50%' })
-          .from(split.words, { yPercent: 110, duration: duration.reveal, ease: ease.out, stagger: stagger.tight })
-          .to(wipe, { scaleX: 0, duration: duration.base, ease: ease.signature }, '<')
+        const wipes = q('[data-hero-wipe]');
+        const tl = gsap.timeline({ paused: true, onComplete: () => setEntranceDone(true) });
+        tl.fromTo(
+          wipes,
+          { scaleX: 0, transformOrigin: '0% 50%' },
+          { scaleX: 1, duration: duration.base, ease: ease.signature, stagger: 0.08 },
+        )
+          .set(wipes, { transformOrigin: '100% 50%' })
+          .from(split.words, { yPercent: 110, duration: duration.reveal, ease: ease.out, stagger: stagger.base })
+          .to(wipes, { scaleX: 0, duration: duration.base, ease: ease.signature, stagger: 0.08 }, '<')
           .from(
             q('[data-hero-rise]'),
             { autoAlpha: 0, y: distance.md, duration: duration.slow, ease: ease.out, stagger: stagger.tight },
             '-=0.55',
           )
-          .from(q('[data-hero-portrait]'), { autoAlpha: 0, y: distance.lg, duration: duration.hero, ease: ease.out }, 0.15);
-        // Wait for the intro wipe (if any) so the entrance is actually seen.
-        const cancelWait = onIntroDone(() => tl.play());
+          .from(q('[data-hero-portrait]'), { autoAlpha: 0, y: distance.lg, duration: duration.hero, ease: ease.out }, 0.1);
 
-        // Scroll depth: the copy lifts away faster than the portrait sinks.
+        // Wait for the intro (if any) so the entrance is actually seen; reset under a replay.
+        let cancelWait = onIntroDone(() => tl.play());
+        const offReplay = onIntroReplay(() => {
+          cancelWait();
+          tl.pause(0);
+          setEntranceDone(false);
+          cancelWait = onIntroDone(() => tl.play());
+        });
+
+        // Scroll depth: the name drifts up and dims; the copy lifts away a little faster.
         const scrub = { trigger: section, start: 'top top', end: 'bottom top', scrub: true };
-        gsap.to(q('[data-hero-copy]'), { yPercent: -10, ease: 'none', scrollTrigger: scrub });
-        gsap.to(q('[data-hero-sink]'), { yPercent: 6, ease: 'none', scrollTrigger: { ...scrub } });
+        gsap.to(q('[data-hero-name-wrap]'), { yPercent: -14, opacity: 0.35, ease: 'none', scrollTrigger: scrub });
+        gsap.to(q('[data-hero-copy]'), { yPercent: -10, ease: 'none', scrollTrigger: { ...scrub } });
 
         return () => {
           cancelWait();
+          offReplay();
           split.revert();
         };
-      });
-
-      mm.add(`(prefers-reduced-motion: no-preference) and ${MEDIA.finePointer}`, () => {
-        const depth = q('[data-hero-depth]');
-        const xTo = gsap.quickTo(depth, 'x', { duration: 0.9, ease: ease.out });
-        const yTo = gsap.quickTo(depth, 'y', { duration: 0.9, ease: ease.out });
-        return subscribePointer(({ nx, ny }) => {
-          xTo(deadZone(nx) * DEPTH.x);
-          yTo(deadZone(ny) * DEPTH.y);
-        });
       });
 
       return () => mm.revert();
@@ -81,107 +144,121 @@ export function Hero() {
     <section
       ref={sectionRef}
       aria-labelledby="hero-name"
-      className="relative isolate flex min-h-[100svh] w-full flex-col overflow-hidden bg-forest-dark text-paper"
+      data-intro-focus
+      tabIndex={-1}
+      className="relative isolate flex min-h-[100svh] w-full flex-col overflow-hidden bg-forest-dark text-paper outline-none"
     >
-      <div aria-hidden="true" className="absolute inset-0 -z-10">
-        {showRays ? (
-          <Suspense fallback={raysFallback}>
-            <LightRays
-              raysOrigin="top-center"
-              raysColor="#e4ecd6"
-              raysSpeed={0.8}
-              lightSpread={0.2}
-              rayLength={1.5}
-              followMouse
-              mouseInfluence={0.08}
-              fadeDistance={0.6}
-              saturation={0}
-            />
-          </Suspense>
-        ) : (
-          raysFallback
-        )}
-        <div className="absolute inset-0 opacity-[0.035]" style={{ backgroundImage: NOISE }} />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-forest-dark" />
+      {/* L0: glow, contour rings (until the canvas draws its own), grain. */}
+      <div aria-hidden="true" className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_48%_at_50%_45%,rgba(31,110,82,0.3),transparent_72%)]" />
+        <HeroContours className={cn('absolute inset-0 h-full w-full transition-opacity duration-700', live && 'opacity-0')} />
+        <div className="absolute inset-0 opacity-[0.035]" style={{ backgroundImage: NOISE_TEXTURE }} />
       </div>
 
-      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-10 px-6 pb-0 pt-28 md:grid-cols-12 md:gap-6 md:px-12 md:pt-32">
-        <div data-hero-copy className="self-center md:col-span-7 md:pb-16">
-          <p
-            data-hero-rise
-            className="inline-flex items-center gap-2 rounded-full border border-paper/15 bg-paper/[0.04] px-3 py-1.5 text-xs font-medium text-paper/85"
+      {/* L1 + L2: the name behind the figure. Stacked on phones, full-bleed from md. */}
+      <div className="relative z-10 h-[calc(56svh+6.5rem)] shrink-0 sm:h-[calc(68svh+6.5rem)] md:absolute md:inset-0 md:h-auto">
+        <div data-hero-name-wrap className="absolute inset-x-0 top-24 z-10 flex justify-center px-4 md:top-[10svh]">
+          <h1
+            id="hero-name"
+            data-hero-name
+            className="flex flex-col items-center text-center font-sans text-[clamp(3.1rem,15.5vw,5.2rem)] font-extrabold uppercase leading-[0.84] tracking-[-0.055em] text-paper/[0.92] md:text-[clamp(4.5rem,14vw,13rem)]"
           >
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal opacity-60" />
-              <span className="relative h-2 w-2 rounded-full bg-signal" />
+            <span className="relative block">
+              {firstName}
+              <span data-hero-wipe aria-hidden="true" className="absolute inset-0 origin-left scale-x-0 bg-signal" />
+            </span>{' '}
+            <span className="relative block">
+              {lastName}
+              <span data-hero-wipe aria-hidden="true" className="absolute inset-0 origin-left scale-x-0 bg-signal" />
             </span>
-            {availability}
-          </p>
-
-          <div className="relative mt-6 w-fit">
-            <h1
-              id="hero-name"
-              data-hero-name
-              className="font-sans text-[clamp(3.25rem,10vw,8rem)] font-extrabold leading-[0.92] tracking-[-0.045em] text-balance"
-            >
-              {name}
-            </h1>
-            <span
-              data-hero-wipe
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-signal"
-            />
-          </div>
-
-          <p
-            data-hero-rise
-            className="mt-5 text-balance text-[clamp(1.5rem,3.2vw,2.5rem)] font-semibold leading-tight tracking-[-0.025em]"
-          >
-            {roleBefore}
-            <em className="font-serif font-normal italic tracking-[-0.01em]">{roleItalic}</em>
-            {roleAfter}
-          </p>
-
-          <p data-hero-rise className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-paper/70 md:text-lg">
-            {intro}
-          </p>
-
-          <ul data-hero-rise className="mt-6 flex flex-wrap gap-2" aria-label="Recent work">
-            {milestones.map((milestone) => (
-              <li
-                key={milestone.label}
-                className="inline-flex items-center gap-2 rounded-lg border border-paper/10 bg-forest-mid px-3 py-2 font-mono text-xs text-paper/80"
-              >
-                <span className="text-paper">{milestone.label}</span>
-                <span aria-hidden="true" className="text-paper/30">·</span>
-                {milestone.detail}
-              </li>
-            ))}
-          </ul>
-
-          <div data-hero-rise className="mt-8 flex flex-wrap items-center gap-3">
-            <SquashLink href={primaryCta.href}>{primaryCta.label}</SquashLink>
-            <CopyEmailPill email={profile.email} />
-          </div>
+          </h1>
         </div>
 
         <div
-          data-hero-portrait
-          className="relative mx-auto flex w-full max-w-[340px] items-end self-end md:col-span-5 md:mx-0 md:max-w-none md:justify-end"
+          ref={slotRef}
+          data-hero-portrait-slot
+          className="absolute bottom-0 left-1/2 z-20 aspect-[1365/2048] h-[56svh] -translate-x-1/2 sm:h-[68svh] md:h-[86svh]"
         >
-          <div data-hero-depth className="w-full">
-            <div data-hero-sink>
-              <img
-                src={heroConfig.heroImage.src}
-                srcSet={heroConfig.heroImage.srcSet}
-                sizes={heroConfig.heroImage.sizes}
-                alt={heroConfig.heroImageAlt}
-                width={heroConfig.heroImage.width}
-                height={heroConfig.heroImage.height}
-                fetchPriority="high"
-                className="mx-auto h-[46svh] w-auto max-w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] md:ml-auto md:mr-0 md:h-[80svh]"
-              />
+          <div data-hero-portrait className="h-full w-full">
+            <img
+              ref={imgRef}
+              data-hero-img
+              src={heroImage.src}
+              srcSet={heroImage.srcSet}
+              sizes={heroImage.sizes}
+              alt={heroConfig.heroImageAlt}
+              width={heroImage.width}
+              height={heroImage.height}
+              fetchPriority="high"
+              className={cn(
+                'h-full w-full object-contain object-bottom transition-opacity duration-500 [mask-image:linear-gradient(to_bottom,#000_78%,transparent)]',
+                handoff && 'opacity-0',
+              )}
+            />
+          </div>
+        </div>
+      </div>
+
+      {canvasAllowed && canvasWanted && canvas !== 'lost' && (
+        <Suspense fallback={null}>
+          <HeroPortraitCanvas
+            slotRef={slotRef}
+            imgRef={imgRef}
+            portraitOn={handoff}
+            xray={xray}
+            halftone={fxMode === 'sakuga'}
+            coarse={!canHover}
+            onReady={onCanvasReady}
+            onLost={onCanvasLost}
+          />
+        </Suspense>
+      )}
+
+      {/* L3: copy and CTAs bottom-left, recent work bottom-right, over a legibility scrim. */}
+      <div className="relative z-30 mt-auto w-full md:absolute md:inset-x-0 md:bottom-0">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[44svh] bg-gradient-to-t from-forest-dark/95 via-forest-dark/55 to-transparent md:block"
+        />
+        <div className="relative mx-auto flex max-w-7xl flex-col gap-8 px-6 pb-10 pt-6 md:flex-row md:items-end md:justify-between md:px-12 md:pb-12">
+          <div data-hero-copy className="md:max-w-[21rem] lg:max-w-sm xl:max-w-md">
+            <p
+              data-hero-rise
+              className="inline-flex items-center gap-2 rounded-full border border-paper/15 bg-forest-dark/60 px-3 py-1.5 text-xs font-medium text-paper/85"
+            >
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal opacity-60" />
+                <span className="relative h-2 w-2 rounded-full bg-signal" />
+              </span>
+              {availability}
+            </p>
+
+            <p
+              data-hero-rise
+              className="mt-4 text-balance text-[clamp(1.5rem,2.6vw,2.125rem)] font-semibold leading-tight tracking-[-0.025em]"
+            >
+              {roleBefore}
+              <em className="font-serif font-normal italic tracking-[-0.01em] text-signal">{roleItalic}</em>
+              {roleAfter}
+            </p>
+
+            <p data-hero-rise className="mt-3 text-pretty text-base leading-relaxed text-paper/70">
+              {intro}
+            </p>
+
+            <div data-hero-rise className="mt-6 flex flex-wrap items-center gap-3">
+              <SquashLink href={primaryCta.href}>{primaryCta.label}</SquashLink>
+              <CopyEmailPill email={profile.email} />
             </div>
+          </div>
+
+          <div data-hero-rise className="w-full md:w-[18rem] lg:w-[19rem]">
+            {/* The toggle shows wherever the canvas may run (not only once it is ready), so the
+                card never grows after first paint. A press before then applies when it arrives. */}
+            <HeroTelemetryCard
+              items={milestones}
+              xray={canvasAllowed && canvas !== 'lost' ? { on: xray, toggle: toggleXray } : undefined}
+            />
           </div>
         </div>
       </div>

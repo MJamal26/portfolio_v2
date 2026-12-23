@@ -103,9 +103,11 @@
     opacity: 0;
   }
 
-  /* Subtle themed scrollbar */
+  /* Subtle themed scrollbar. The gutter stays reserved while an overlay locks scrolling
+     (loader, menu, sheets), so the page never slides sideways when the lock lifts. */
   html {
     scrollbar-color: rgba(244, 244, 237, 0.2) var(--canvas);
+    scrollbar-gutter: stable;
   }
 
   @media (min-width: 768px) {
