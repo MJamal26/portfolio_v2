@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import { SquashLink } from '@/components/fx/SquashLink';
 import { CopyEmailPill } from '@/components/fx/CopyEmailPill';
 import { HeroContours } from '@/components/hero/HeroContours';
+import { HeroCrewTrigger } from '@/components/hero/HeroCrewTrigger';
 import { HeroTelemetryCard } from '@/components/hero/HeroTelemetryCard';
 
 // The WebGL layer is its own chunk, loaded only where it will run.
@@ -26,7 +27,8 @@ type CanvasState = 'loading' | 'ready' | 'lost';
  * Hero: four layers on a dark stage.
  * L0 glow, grain and static contour rings · L1 the name, set huge behind the figure ·
  * L2 the portrait (a plain <img>, then the WebGL canvas once it is ready) · L3 copy and
- * CTAs bottom-left, recent work and the alter-ego toggle bottom-right.
+ * CTAs bottom-left, recent work and the alter-ego toggle bottom-right · the thunder button
+ * for the AI-crew sequence top-right (D-23).
  *
  * The canvas starts after the intro, when the browser is idle, and only without reduced
  * motion, low power or Save-Data, and never on phones (there the hero keeps the plain
@@ -253,6 +255,15 @@ export function Hero() {
               items={milestones}
               alter={canvasAllowed && canvas !== 'lost' ? { on: alter, toggle: toggleAlter } : undefined}
             />
+          </div>
+        </div>
+      </div>
+
+      {/* Top-right, under the nav. On phones it sits just below the name's first line. */}
+      <div className="pointer-events-none absolute inset-x-0 top-[9.5rem] z-40 md:top-24">
+        <div className="mx-auto flex max-w-7xl justify-end px-6 md:px-12">
+          <div data-hero-rise className="pointer-events-auto">
+            <HeroCrewTrigger />
           </div>
         </div>
       </div>

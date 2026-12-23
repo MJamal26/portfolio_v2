@@ -38,7 +38,8 @@ export interface HeroConfig {
   roleItalic: string;
   roleAfter: string;
   intro: string;
-  milestones: { label: string; detail: string }[];
+  /** Recent work in the hero card; `live` marks the current role with a pulsing dot. */
+  milestones: { label: string; detail: string; live?: boolean }[];
   primaryCta: { label: string; href: string };
   heroImage: { src: string; srcSet: string; sizes: string; width: number; height: number };
   heroImageAlt: string;
@@ -56,8 +57,7 @@ export const heroConfig: HeroConfig = {
   intro:
     "I build React, React Native and Flutter apps, and the FastAPI, Node.js and GraphQL services behind them.",
   milestones: [
-    { label: "Cyber Heals", detail: "Flutter & React" },
-    { label: "BlackDart Labs", detail: "React Native" },
+    { label: "Cyber Heals", detail: "Flutter & React", live: true },
   ],
   primaryCta: { label: "View projects", href: "#projects" },
   heroImage: {

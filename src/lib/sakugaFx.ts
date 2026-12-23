@@ -1,6 +1,6 @@
 /**
  * Sakuga FX: small 2D "cel animation" effects for a handful of interactions
- * (copy-email pill, primary CTAs, and in P3 the project filter and FAQ).
+ * (copy-email pill, primary CTAs, the project filter and FAQ, and the hero's AI-crew sequence).
  *
  * - One fixed, click-through canvas, created on first use.
  * - Each effect is a short-lived draw callback. The rAF loop runs only while an
@@ -532,7 +532,148 @@ function bootSpark(target: Target) {
   });
 }
 
-export const sakuga = { impactCopy, squash, flashStep, capeWhip, kira, bootSpark };
+/* ── AI-crew sequence (D-23) ────────────────────────────────────────────── */
+
+/**
+ * Charge step on the hero's thunder button: a ring of wedges that grows with `level`,
+ * and a glint. The last step throws a fuller ring; sakuga mode adds "バチッ!".
+ */
+function charge(target: Target, level: number, max: number) {
+  const s = spot(target);
+  const loud = mode === 'sakuga';
+  const seed = newSeed();
+  const full = level >= max;
+  const rays = 6 + level * 2;
+  const reach = (14 + level * 5) * s.scale;
+  const r = Math.max(s.w, s.h) / 2 + 4 * s.scale;
+
+  spawn(full ? 0.5 : 0.36, (c, k, step) => {
+    const rand = rng(seed + step);
+    const p = s.palette;
+    const e = easeOut(k);
+    for (let i = 0; i < rays; i++) {
+      const angle = (i / rays) * Math.PI * 2 + level * 0.37;
+      const jitter = 0.75 + rand() * 0.5;
+      const r0 = r + 4 * e * s.scale;
+      const r1 = r0 + reach * jitter * (0.45 + 0.55 * e);
+      cel(c, wedge(s.x, s.y, angle, r0, r1, 5 * (1 - k) * s.scale + 1), p, 1.2, i % 2 === 0 ? p.accent : p.ink);
+    }
+    const glint = (full ? 12 : 7) * s.scale * Math.sin(k * Math.PI) ** 0.6;
+    if (glint > 0.5) cel(c, sparkle(s.x + r * 0.8, s.y - r * 0.8, glint), p, 1, p.accent);
+    if (loud && full) sfx(c, 'バチッ!', s.x - r - 20 * s.scale, s.y - r - 8 * s.scale, k, p, 20 * s.scale);
+  });
+}
+
+/** Ignition: a big two-drawing impact frame, then long cel rays thrown to the edges. */
+function ignite(target: Target) {
+  const s = spot(target);
+  const loud = mode === 'sakuga';
+  const seed = newSeed();
+  const radius = Math.min(window.innerWidth, window.innerHeight) * 0.16;
+  const RAYS = 18;
+
+  spawn(0.7, (c, k, step) => {
+    const rand = rng(seed + step);
+    const p = s.palette;
+    if (step === 0) {
+      cel(c, starburst(s.x, s.y, radius, radius * 0.8, 20, radius * 0.55, rand), p, 4, p.accent);
+      return;
+    }
+    if (step === 1) {
+      c.strokeStyle = p.ink;
+      c.lineWidth = 2.5;
+      c.stroke(starburst(s.x, s.y, radius * 1.15, radius * 0.95, 20, radius * 0.6, rand));
+    }
+    const e = easeOut(k);
+    for (let i = 0; i < RAYS; i++) {
+      const angle = (i / RAYS) * Math.PI * 2 + 0.17;
+      const jitter = 0.7 + rand() * 0.6;
+      const r0 = radius * (0.5 + 1.6 * e) * jitter;
+      const r1 = r0 + radius * (0.9 + 0.8 * e) * jitter;
+      cel(c, wedge(s.x, s.y, angle, r0, r1, 10 * (1 - k) * s.scale + 1), p, 2, i % 3 === 0 ? p.accent : p.ink);
+    }
+    if (loud) sfx(c, 'ドンッ!', s.x + radius * 0.9, s.y - radius * 0.9, k, p, 34 * s.scale);
+  });
+}
+
+/**
+ * The "whufff": a crew member is blown off to the right. Cel puffs drift and swell
+ * behind it while three speed lines streak past; sakuga mode adds "ヒュッ!".
+ */
+function whoosh(target: Target) {
+  const s = spot(target);
+  const loud = mode === 'sakuga';
+  const seed = newSeed();
+  const size = Math.max(s.w, 72) * s.scale;
+  const puffs = Array.from({ length: 7 }, (_, i) => {
+    const rand = rng(seed + i);
+    return { dx: (rand() - 0.6) * size * 0.7, dy: (rand() - 0.5) * size * 0.6, r: 0.14 + rand() * 0.14, drift: 0.6 + rand() * 0.9 };
+  });
+
+  spawn(0.55, (c, k) => {
+    const p = s.palette;
+    const e = easeOut(k);
+    c.globalAlpha = 1 - k * 0.85;
+    for (const puff of puffs) {
+      const path = new Path2D();
+      path.arc(s.x + puff.dx + e * size * puff.drift, s.y + puff.dy, size * puff.r * (0.6 + e * 0.9), 0, Math.PI * 2);
+      cel(c, path, p, 2);
+    }
+    c.globalAlpha = 1;
+    [-0.32, 0, 0.3].forEach((offset, i) => {
+      const head = easeOut(Math.min(k / 0.5, 1));
+      const tail = k < 0.35 ? 0 : easeOut((k - 0.35) / 0.65);
+      if (head - tail < 0.02) return;
+      const x0 = s.x - size * 0.9;
+      const length = size * 2.6;
+      const y = s.y + offset * size;
+      const band = new Path2D();
+      band.rect(x0 + length * tail, y - (i === 1 ? 2.5 : 1.5), length * (head - tail), i === 1 ? 5 : 3);
+      c.fillStyle = i === 1 ? p.accent : p.ink;
+      c.fill(band);
+    });
+    if (loud) sfx(c, 'ヒュッ!', s.x + size * 0.9, s.y - size * 0.75, k, p, 24 * s.scale);
+  });
+}
+
+/** The scatter: two shock rings race out, with a wide fan of rays and drifting puffs. */
+function shockwave(target: Target) {
+  const s = spot(target);
+  const loud = mode === 'sakuga';
+  const seed = newSeed();
+  const far = Math.hypot(window.innerWidth, window.innerHeight) * 0.6;
+  const RAYS = 24;
+
+  spawn(0.85, (c, k, step) => {
+    const rand = rng(seed + step);
+    const p = s.palette;
+    const e = easeOut(k);
+    if (step === 0) {
+      cel(c, starburst(s.x, s.y, 70 * s.scale, 70 * s.scale, 16, 46 * s.scale, rand), p, 4, p.accent);
+    }
+    [0, 0.14].forEach((lag, i) => {
+      const t = Math.max(0, (k - lag) / (1 - lag));
+      if (t <= 0 || t >= 1) return;
+      c.globalAlpha = 1 - t;
+      c.strokeStyle = i === 0 ? p.accent : p.ink;
+      c.lineWidth = (i === 0 ? 8 : 4) * (1 - t) + 1;
+      c.beginPath();
+      c.arc(s.x, s.y, 40 * s.scale + far * easeOut(t), 0, Math.PI * 2);
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+    for (let i = 0; i < RAYS; i++) {
+      const angle = (i / RAYS) * Math.PI * 2 + 0.09;
+      const jitter = 0.65 + rand() * 0.7;
+      const r0 = (60 + far * 0.55 * e) * jitter * s.scale;
+      const r1 = r0 + (50 + 90 * (1 - k)) * jitter * s.scale;
+      cel(c, wedge(s.x, s.y, angle, r0, r1, 9 * (1 - k) * s.scale + 1), p, 2, i % 3 === 0 ? p.accent : p.ink);
+    }
+    if (loud) sfx(c, 'バーン!', s.x, s.y - 110 * s.scale, k, p, 40 * s.scale);
+  });
+}
+
+export const sakuga = { impactCopy, squash, flashStep, capeWhip, kira, bootSpark, charge, ignite, whoosh, shockwave };
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {

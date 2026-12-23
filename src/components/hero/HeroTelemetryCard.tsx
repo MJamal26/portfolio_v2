@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 const CHAMFER = '[clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,14px_100%,0_calc(100%-14px))]';
 
 interface HeroTelemetryCardProps {
-  items: { label: string; detail: string }[];
+  items: { label: string; detail: string; live?: boolean }[];
   /** The alter-ego toggle; passed wherever the hero canvas may run. */
   alter?: { on: boolean; toggle: () => void };
   className?: string;
@@ -15,17 +15,22 @@ export function HeroTelemetryCard({ items, alter, className }: HeroTelemetryCard
   return (
     <div className={cn('bg-paper/15 p-px', CHAMFER, className)}>
       <div className={cn('bg-forest-mid px-4 pb-2 pt-3.5', CHAMFER)}>
-        <p
-          id="hero-recent-work"
-          className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em] text-paper/65"
-        >
+        <p id="hero-recent-work" className="font-mono text-[11px] uppercase tracking-[0.18em] text-paper/65">
           Recent work
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-signal" />
         </p>
         <ul aria-labelledby="hero-recent-work" className="mt-1.5 divide-y divide-paper/10">
           {items.map((item) => (
             <li key={item.label} className="flex items-baseline justify-between gap-4 py-2 font-mono text-xs">
-              <span className="text-paper">{item.label}</span>
+              <span className="flex items-center gap-2 text-paper">
+                {item.live && (
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-signal opacity-60 motion-safe:animate-ping" />
+                    <span className="relative h-2 w-2 rounded-full bg-signal" />
+                  </span>
+                )}
+                {item.label}
+                {item.live && <span className="sr-only">, current role</span>}
+              </span>
               <span className="text-right text-paper/65">{item.detail}</span>
             </li>
           ))}
