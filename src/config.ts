@@ -1,7 +1,10 @@
 // Site configuration: copy for every section.
 // Source of truth for facts: the verified Dec 2026 resume (AGENT_SYNC.md §3).
 // Projects live in src/data/projects.ts.
-const hero = "/hero.png";
+// Portrait in public/hero/: transparent WebP resized from the 1365×2048 original
+// (public/hero.png, kept as the source and not loaded by the page).
+const heroWidths = [360, 480, 600, 720, 960, 1365];
+const heroSrcSet = heroWidths.map((w) => `/hero/hero-${w}.webp ${w}w`).join(", ");
 
 export const profile = {
   name: "Mohamed Jamal",
@@ -37,7 +40,7 @@ export interface HeroConfig {
   intro: string;
   milestones: { label: string; detail: string }[];
   primaryCta: { label: string; href: string };
-  heroImage: string;
+  heroImage: { src: string; srcSet: string; sizes: string; width: number; height: number };
   heroImageAlt: string;
   /** Section links, in page order. */
   navLinks: { label: string; href: string }[];
@@ -57,7 +60,14 @@ export const heroConfig: HeroConfig = {
     { label: "BlackDart Labs", detail: "React Native" },
   ],
   primaryCta: { label: "View projects", href: "#projects" },
-  heroImage: hero,
+  heroImage: {
+    src: "/hero/hero-960.webp",
+    srcSet: heroSrcSet,
+    // Rendered width is about 2/3 of its max height: 80svh on md+, 46svh below.
+    sizes: "(min-width: 768px) 54vh, 31vh",
+    width: 1365,
+    height: 2048,
+  },
   heroImageAlt: "Portrait of Mohamed Jamal",
   navLinks: [
     { label: "About", href: "#about" },

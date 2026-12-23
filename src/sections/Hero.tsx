@@ -1,13 +1,19 @@
-import { useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import { gsap, SplitText, useGSAP } from '@/lib/gsap';
 import { distance, duration, ease, stagger } from '@/lib/motion-tokens';
 import { heroConfig, profile } from '@/config';
 import { MEDIA, useSafeMotion } from '@/hooks/useSafeMotion';
 import { deadZone, subscribePointer } from '@/lib/pointer';
 import { onIntroDone } from '@/lib/intro';
-import LightRays from '@/components/LightRays';
 import { SquashLink } from '@/components/fx/SquashLink';
 import { CopyEmailPill } from '@/components/fx/CopyEmailPill';
+
+// WebGL rays (OGL) load as their own chunk, and only when they will run (not under
+// reduced motion or low power). The static glow shows until then and instead.
+const LightRays = lazy(() => import('@/components/LightRays'));
+const raysFallback = (
+  <div className="h-full w-full bg-[radial-gradient(ellipse_70%_55%_at_50%_-10%,rgba(228,236,214,0.14),transparent_70%)]" />
+);
 
 const NOISE = `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
 
@@ -79,19 +85,21 @@ export function Hero() {
     >
       <div aria-hidden="true" className="absolute inset-0 -z-10">
         {showRays ? (
-          <LightRays
-            raysOrigin="top-center"
-            raysColor="#e4ecd6"
-            raysSpeed={0.8}
-            lightSpread={0.2}
-            rayLength={1.5}
-            followMouse
-            mouseInfluence={0.08}
-            fadeDistance={0.6}
-            saturation={0}
-          />
+          <Suspense fallback={raysFallback}>
+            <LightRays
+              raysOrigin="top-center"
+              raysColor="#e4ecd6"
+              raysSpeed={0.8}
+              lightSpread={0.2}
+              rayLength={1.5}
+              followMouse
+              mouseInfluence={0.08}
+              fadeDistance={0.6}
+              saturation={0}
+            />
+          </Suspense>
         ) : (
-          <div className="h-full w-full bg-[radial-gradient(ellipse_70%_55%_at_50%_-10%,rgba(228,236,214,0.14),transparent_70%)]" />
+          raysFallback
         )}
         <div className="absolute inset-0 opacity-[0.035]" style={{ backgroundImage: NOISE }} />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-forest-dark" />
@@ -164,12 +172,14 @@ export function Hero() {
           <div data-hero-depth className="w-full">
             <div data-hero-sink>
               <img
-                src={heroConfig.heroImage}
+                src={heroConfig.heroImage.src}
+                srcSet={heroConfig.heroImage.srcSet}
+                sizes={heroConfig.heroImage.sizes}
                 alt={heroConfig.heroImageAlt}
-                width={1365}
-                height={2048}
+                width={heroConfig.heroImage.width}
+                height={heroConfig.heroImage.height}
                 fetchPriority="high"
-                className="mx-auto h-auto max-h-[46svh] w-auto object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] md:ml-auto md:mr-0 md:max-h-[80svh]"
+                className="mx-auto h-[46svh] w-auto max-w-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,#000_78%,transparent)] md:ml-auto md:mr-0 md:h-[80svh]"
               />
             </div>
           </div>

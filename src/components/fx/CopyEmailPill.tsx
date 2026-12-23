@@ -46,7 +46,7 @@ export function CopyEmailPill({ email, tone = 'dark', className }: CopyEmailPill
         onClick={(event) => copy(event.currentTarget)}
         whileTap={{ scale: 0.97 }}
         transition={springs.press}
-        aria-label={`Copy email address ${email}`}
+        aria-label={`${email}, copy email address`}
         className={cn(
           'group inline-flex h-12 max-w-full items-center gap-2 rounded-full border pl-4 pr-1.5 transition-colors duration-200 sm:gap-3 sm:pl-5',
           light
@@ -56,6 +56,8 @@ export function CopyEmailPill({ email, tone = 'dark', className }: CopyEmailPill
         )}
       >
         <span className="truncate font-mono text-xs min-[360px]:text-[13px] sm:text-sm">{email}</span>
+        {/* Keeps the visible text "email Copy" as two words, matching the start of the
+            accessible name (WCAG 2.5.3, for voice control). Ignored by flex layout. */}{' '}
         <span
           aria-hidden="true"
           className={cn(

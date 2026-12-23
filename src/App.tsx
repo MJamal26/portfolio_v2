@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import PageLoader from './components/PageLoader';
@@ -13,8 +13,9 @@ import { FeaturedProjects } from './sections/FeaturedProjects';
 import { EngineeringPrinciples } from './sections/EngineeringPrinciples';
 import { FAQ } from './sections/FAQ';
 import { Footer } from './sections/Footer';
-import { AllProjectsPage } from './pages/AllProjectsPage';
 import { siteConfig } from './config';
+
+const AllProjectsPage = lazy(() => import('./pages/AllProjectsPage').then((m) => ({ default: m.AllProjectsPage })));
 
 function HomePage() {
   useEffect(() => {
@@ -50,7 +51,14 @@ function App() {
 
         <Routes>
           <Route path="/" element={<HomePage />} />
-          <Route path="/projects" element={<AllProjectsPage />} />
+          <Route
+            path="/projects"
+            element={
+              <Suspense fallback={null}>
+                <AllProjectsPage />
+              </Suspense>
+            }
+          />
         </Routes>
       </SmoothScroll>
     </MotionConfig>

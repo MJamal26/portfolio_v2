@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { featuredProjectsConfig } from '@/config';
 import { featuredProjects, projects } from '@/data/projects';
 import { SectionHeader } from '@/components/SectionHeader';
-import { CaseStudySheet } from '@/components/projects/CaseStudySheet';
+import { LazyCaseStudySheet } from '@/components/projects/LazyCaseStudySheet';
 import { ProjectCard } from '@/components/projects/ProjectCard';
 import { useReveal } from '@/hooks/useReveal';
 
@@ -56,7 +56,7 @@ function FeaturedProjectsSection() {
         </div>
       </div>
 
-      <CaseStudySheet projects={featuredProjects} index={openIndex} onIndexChange={setOpenIndex} />
+      <LazyCaseStudySheet projects={featuredProjects} index={openIndex} onIndexChange={setOpenIndex} />
     </section>
   );
 }

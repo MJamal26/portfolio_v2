@@ -5,10 +5,10 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Manrope', 'sans-serif'],
+        sans: ['"Manrope Variable"', 'Manrope', 'sans-serif'],
         serif: ['Playfair Display', 'serif'],
         // Alias kept so existing `font-body` classes resolve to Manrope (D-04).
-        body: ['Manrope', 'sans-serif'],
+        body: ['"Manrope Variable"', 'Manrope', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       colors: {

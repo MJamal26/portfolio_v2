@@ -45,7 +45,7 @@ export function Footer() {
 
         <div data-reveal-stagger className="mt-20 grid grid-cols-2 gap-x-6 gap-y-10 border-t border-ink/10 pt-10 md:grid-cols-3">
           <div>
-            <h3 className="font-mono text-xs text-ink/60">Based in</h3>
+            <h3 className="font-mono text-xs text-ink/65">Based in</h3>
             <p className="mt-4 text-[15px] leading-relaxed">
               {f.location.map((line) => (
                 <span key={line} className="block">
@@ -59,7 +59,7 @@ export function Footer() {
           </div>
 
           <nav aria-labelledby="footer-sections">
-            <h3 id="footer-sections" className="font-mono text-xs text-ink/60">
+            <h3 id="footer-sections" className="font-mono text-xs text-ink/65">
               {f.navigationLabel}
             </h3>
             <ul className="mt-3">
@@ -77,7 +77,7 @@ export function Footer() {
           </nav>
 
           <div>
-            <h3 className="font-mono text-xs text-ink/60">{f.socialLabel}</h3>
+            <h3 className="font-mono text-xs text-ink/65">{f.socialLabel}</h3>
             <ul className="mt-3">
               {f.socialLinks.map((link) => {
                 const Icon = SOCIAL_ICONS[link.iconName];

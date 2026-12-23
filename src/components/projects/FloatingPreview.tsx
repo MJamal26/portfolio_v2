@@ -17,23 +17,36 @@ export function FloatingPreview({ project }: { project: Project | null }) {
   // Keep the last project inside while the iris closes.
   const [shown, setShown] = useState(project);
   if (project && project !== shown) setShown(project);
+  // No position until the cursor first moves. A row can be "hovered" with no
+  // pointermove yet (the page scrolls under a still cursor, keyboard scrolling),
+  // and the card would otherwise open at the top-left corner.
+  const [placed, setPlaced] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3' });
     const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3' });
+    let first = true;
     return subscribePointer(({ x, y }) => {
       const { offsetWidth: w, offsetHeight: h } = el;
       // Right of the cursor, flipping left near the edge; vertically centred, kept on screen.
       const left = x + OFFSET + w > window.innerWidth - MARGIN ? x - OFFSET - w : x + OFFSET;
       const top = Math.min(Math.max(y - h / 2, MARGIN), window.innerHeight - h - MARGIN);
+      if (first) {
+        // Start at the cursor rather than gliding in from the corner.
+        first = false;
+        xTo(left, left);
+        yTo(top, top);
+        setPlaced(true);
+        return;
+      }
       xTo(left);
       yTo(top);
     });
   }, []);
 
-  const visible = project !== null;
+  const visible = project !== null && placed;
   const phone = shown?.deviceType === 'phone';
 
   return (

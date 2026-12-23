@@ -47,15 +47,17 @@ export function FxToggle({ tone = 'dark', size = 'sm', variant = 'segmented', cl
           setMode(on ? 'subtle' : 'sakuga');
           if (!on) sakuga.kira(event.currentTarget);
         }}
+        // The "on" colours switch instantly: a fade would pass the icon and its
+        // background through the same grey when the nav tone flips.
         className={cn(
-          'relative h-11 w-11 place-items-center rounded-xl transition-colors duration-200',
+          'relative h-11 w-11 place-items-center rounded-xl',
           on
             ? light
               ? 'bg-ink text-paper'
               : 'bg-paper text-forest-dark'
             : light
-              ? 'text-ink/65 hover:bg-ink/[0.07] hover:text-ink'
-              : 'text-paper/65 hover:bg-paper/10 hover:text-paper',
+              ? 'text-ink/65 transition-colors duration-200 hover:bg-ink/[0.07] hover:text-ink'
+              : 'text-paper/65 transition-colors duration-200 hover:bg-paper/10 hover:text-paper',
           className,
         )}
       >
@@ -79,7 +81,7 @@ export function FxToggle({ tone = 'dark', size = 'sm', variant = 'segmented', cl
         className={cn(
           'px-1.5 font-mono uppercase tracking-wider',
           size === 'lg' ? 'text-xs' : 'text-[10px]',
-          light ? 'text-ink/60' : 'text-paper/60',
+          light ? 'text-ink/65' : 'text-paper/60',
         )}
       >
         FX
@@ -96,26 +98,27 @@ export function FxToggle({ tone = 'dark', size = 'sm', variant = 'segmented', cl
               setMode(option.value);
               if (option.value === 'sakuga') sakuga.kira(event.currentTarget);
             }}
+            // Active text switches instantly with its pill (see the compact variant).
             className={cn(
-              'relative rounded-lg font-mono transition-colors duration-200',
+              'relative rounded-lg font-mono',
               size === 'lg' ? 'min-h-11 px-4 text-sm' : 'h-8 px-2.5 text-[11px]',
               on
                 ? light
                   ? 'text-paper'
                   : 'text-forest-dark'
                 : light
-                  ? 'text-ink/60 hover:text-ink'
-                  : 'text-paper/60 hover:text-paper',
+                  ? 'text-ink/65 transition-colors duration-200 hover:text-ink'
+                  : 'text-paper/60 transition-colors duration-200 hover:text-paper',
             )}
           >
             {on && (
               <motion.span
                 layoutId={`fx-pill-${pillId}`}
-                className={cn('absolute inset-0 rounded-lg', light ? 'bg-ink' : 'bg-paper')}
+                className={cn('absolute inset-0 z-0 rounded-lg', light ? 'bg-ink' : 'bg-paper')}
                 transition={springs.snappy}
               />
             )}
-            <span className="relative">{option.label}</span>
+            <span className="relative z-10">{option.label}</span>
           </button>
         );
       })}

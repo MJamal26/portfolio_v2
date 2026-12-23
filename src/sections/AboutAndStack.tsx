@@ -57,13 +57,13 @@ export function AboutAndStack() {
               )}
             >
               <div>
-                <p className="font-mono text-xs text-ink/60">
+                <p className="font-mono text-xs text-ink/65">
                   <span className="text-signal-deep">[{String(i + 1).padStart(2, '0')}]</span>
                 </p>
                 <h3 className="mt-3 text-xl font-bold tracking-[-0.02em]">{card.title}</h3>
                 <p className="mt-2 text-pretty text-[15px] leading-relaxed text-ink/70">{card.body}</p>
               </div>
-              <p className="font-mono text-xs text-ink/60">{card.meta}</p>
+              <p className="font-mono text-xs text-ink/65">{card.meta}</p>
             </article>
           ))}
         </div>

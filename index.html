@@ -2,21 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- First-render fonts, fetched alongside the JS so text doesn't reflow (CLS) when they arrive.
+         Same files as the @fontsource imports in src/main.tsx; Vite hashes both to one asset. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/playfair-display/files/playfair-display-latin-400-italic.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2" />
     <title>Mohamed Jamal | Full-Stack & Mobile Developer</title>
     <meta
       name="description"
       content="Mohamed Jamal, full-stack and mobile developer in Chennai. React, React Native and Flutter apps with FastAPI, Node.js and GraphQL backends."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mohamed Jamal" />
+    <meta property="og:title" content="Mohamed Jamal | Full-Stack & Mobile Developer" />
+    <meta
+      property="og:description"
+      content="Full-stack and mobile developer in Chennai. React, React Native and Flutter apps with FastAPI, Node.js and GraphQL backends."
+    />
+    <meta name="twitter:card" content="summary" />
     <meta name="theme-color" content="#0d1310" />
     <meta name="color-scheme" content="dark" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <div id="root"></div>

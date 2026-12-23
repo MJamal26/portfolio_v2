@@ -34,15 +34,24 @@ function useToneUnderNav(navRef: RefObject<HTMLElement | null>, pathname: string
     setTone((current) => (current === next ? current : next));
   }, [navRef]);
 
-  useLenis(check);
-
   useEffect(() => {
-    // After layout settles on route change; also keep in step on resize.
-    const frame = requestAnimationFrame(check);
-    window.addEventListener('resize', check);
+    // Native scroll events cover every source: Lenis (it scrolls the window),
+    // scrollIntoView, keyboard and reduced-motion scrolling. One check per frame.
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        check();
+      });
+    };
+    schedule(); // after layout settles on route change
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('resize', check);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
   }, [check, pathname]);
 
@@ -88,7 +97,7 @@ export function GlobalNav() {
           <div className="flex min-w-0 items-center gap-2">
             <Link
               to="/"
-              aria-label="Mohamed Jamal, home"
+              aria-label="MJ, Mohamed Jamal: home"
               onClick={() => onHome && lenis?.scrollTo(0)}
               className="grid h-11 min-w-11 place-items-center rounded-xl px-2 font-sans text-base font-extrabold tracking-tight"
             >

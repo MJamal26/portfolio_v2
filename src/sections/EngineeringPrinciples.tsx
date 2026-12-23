@@ -38,7 +38,7 @@ function PrinciplesSection() {
                 <h3 className="mt-3 text-xl font-bold tracking-[-0.02em] md:text-2xl">{principle.title}</h3>
                 <p className="mt-3 text-pretty text-[15px] leading-relaxed text-ink/70 md:text-base">{principle.body}</p>
               </div>
-              <p className="border-t border-ink/10 pt-4 font-mono text-xs text-ink/60">{principle.proof}</p>
+              <p className="border-t border-ink/10 pt-4 font-mono text-xs text-ink/65">{principle.proof}</p>
             </li>
           ))}
         </ol>

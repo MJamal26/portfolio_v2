@@ -71,23 +71,23 @@ function ExperienceSection() {
 
         <ol ref={listRef} className="relative mt-16 md:mt-24">
           {/* Rail and the scroll-drawn beam. */}
-          <div aria-hidden="true" className="absolute bottom-2 left-[7px] top-2 w-px bg-ink/10 md:left-[calc(12rem+7px)]" />
+          <div aria-hidden="true" className="absolute bottom-2 left-[7px] top-2 w-px bg-ink/10 md:left-[calc(13.5rem+7px)]" />
           <div
             ref={beamRef}
             aria-hidden="true"
-            className="absolute bottom-2 left-[7px] top-2 w-px origin-top bg-signal-deep md:left-[calc(12rem+7px)]"
+            className="absolute bottom-2 left-[7px] top-2 w-px origin-top bg-signal-deep md:left-[calc(13.5rem+7px)]"
           />
 
           {experienceConfig.entries.map((entry) => (
             <li
               key={entry.role}
               data-reveal
-              className="relative grid gap-3 pb-14 pl-10 last:pb-0 md:grid-cols-[12rem_1fr] md:gap-0 md:pl-0"
+              className="relative grid gap-3 pb-14 pl-10 last:pb-0 md:grid-cols-[13.5rem_1fr] md:gap-0 md:pl-0"
             >
-              <p className="font-mono text-sm text-ink/65 tabular-nums md:pr-10 md:pt-1 md:text-right">{entry.period}</p>
+              <p className="whitespace-nowrap font-mono text-sm text-ink/65 tabular-nums md:pr-10 md:pt-1 md:text-right">{entry.period}</p>
               <span
                 aria-hidden="true"
-                className="absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full border-2 border-signal-deep bg-paper md:left-[12rem] md:top-1.5"
+                className="absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full border-2 border-signal-deep bg-paper md:left-[13.5rem] md:top-1.5"
               />
               <div className="md:pl-12">
                 <h3 className="text-xl font-bold tracking-[-0.02em] md:text-2xl">{entry.role}</h3>
@@ -103,7 +103,7 @@ function ExperienceSection() {
                   ))}
                 </ul>
                 {entry.tech.length > 0 && (
-                  <p className="mt-4 font-mono text-xs text-ink/60">{entry.tech.join(' · ')}</p>
+                  <p className="mt-4 font-mono text-xs text-ink/65">{entry.tech.join(' · ')}</p>
                 )}
               </div>
             </li>

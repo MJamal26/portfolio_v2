@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { profile } from '@/config';
 import { categoryLabel, isTeamProject, projects, projectsIn, type Project } from '@/data/projects';
 import { CopyEmailPill } from '@/components/fx/CopyEmailPill';
-import { CaseStudySheet } from '@/components/projects/CaseStudySheet';
+import { LazyCaseStudySheet } from '@/components/projects/LazyCaseStudySheet';
 import { FilterBar, type ProjectFilter } from '@/components/projects/FilterBar';
 import { FloatingPreview } from '@/components/projects/FloatingPreview';
 import { ProjectCard } from '@/components/projects/ProjectCard';
@@ -78,7 +78,7 @@ export function AllProjectsPage() {
                 <li
                   key={project.id}
                   onMouseEnter={() => setHovered(project)}
-                  className="group relative grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] items-center gap-6 border-b border-paper/10 py-7 duration-300 animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both has-[:focus-visible]:bg-paper/[0.04] [@media(hover:hover)]:hover:bg-paper/[0.03]"
+                  className="group relative grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] items-center gap-6 border-b border-paper/10 py-7 transition-colors duration-300 animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both has-[:focus-visible]:bg-paper/[0.04] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-signal [@media(hover:hover)]:hover:bg-paper/[0.03]"
                   style={{ animationDelay: `${i * 50}ms` }}
                 >
                   <span className="font-mono text-sm text-signal tabular-nums">[{project.index}]</span>
@@ -140,7 +140,7 @@ export function AllProjectsPage() {
       </div>
 
       {desktop && canHover && !reducedMotion && <FloatingPreview project={openIndex === null ? hovered : null} />}
-      <CaseStudySheet projects={list} index={openIndex} onIndexChange={setOpenIndex} />
+      <LazyCaseStudySheet projects={list} index={openIndex} onIndexChange={setOpenIndex} />
     </main>
   );
 }
