@@ -4,6 +4,7 @@ import { useLenis } from 'lenis/react';
 import { Github, Linkedin, X } from 'lucide-react';
 import { profile } from '@/config';
 import { useSafeMotion } from '@/hooks/useSafeMotion';
+import { useScrollLock } from '@/hooks/useScrollLock';
 import { bezier, distance, duration, springs, stagger } from '@/lib/motion-tokens';
 import { FxToggle } from './FxToggle';
 import { LiveClock } from './LiveClock';
@@ -32,11 +33,7 @@ export function MenuDrawer({ open, origin, onClose, returnFocusRef, links }: Men
   const panelRef = useRef<HTMLDivElement>(null);
   const { reducedMotion } = useSafeMotion();
 
-  useEffect(() => {
-    if (!open || !lenis) return;
-    lenis.stop();
-    return () => lenis.start();
-  }, [open, lenis]);
+  useScrollLock(open);
 
   useEffect(() => {
     if (!open) return;

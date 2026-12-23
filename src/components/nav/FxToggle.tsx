@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { motion } from 'motion/react';
+import { Sparkles } from 'lucide-react';
 import { useFxMode } from '@/hooks/useFxMode';
 import { useSafeMotion } from '@/hooks/useSafeMotion';
 import { sakuga, type FxMode } from '@/lib/sakugaFx';
@@ -15,6 +16,8 @@ interface FxToggleProps {
   tone?: 'dark' | 'light';
   /** `lg` gives 44px touch targets (menu drawer). */
   size?: 'sm' | 'lg';
+  /** `compact` is a single 44px icon switch for tight nav widths (tablets, `/projects` on phones). */
+  variant?: 'segmented' | 'compact';
   className?: string;
 }
 
@@ -23,13 +26,44 @@ interface FxToggleProps {
  * sound effects to the few interactive effects. Hidden under reduced motion,
  * where every effect is off anyway.
  */
-export function FxToggle({ tone = 'dark', size = 'sm', className }: FxToggleProps) {
+export function FxToggle({ tone = 'dark', size = 'sm', variant = 'segmented', className }: FxToggleProps) {
   const [mode, setMode] = useFxMode();
   const { reducedMotion } = useSafeMotion();
   const pillId = useId();
   if (reducedMotion) return null;
 
   const light = tone === 'light';
+
+  if (variant === 'compact') {
+    const on = mode === 'sakuga';
+    const label = on ? 'Sakuga effects on' : 'Sakuga effects off';
+    return (
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label="Sakuga effects"
+        title={label}
+        onClick={(event) => {
+          setMode(on ? 'subtle' : 'sakuga');
+          if (!on) sakuga.kira(event.currentTarget);
+        }}
+        className={cn(
+          'relative h-11 w-11 place-items-center rounded-xl transition-colors duration-200',
+          on
+            ? light
+              ? 'bg-ink text-paper'
+              : 'bg-paper text-forest-dark'
+            : light
+              ? 'text-ink/65 hover:bg-ink/[0.07] hover:text-ink'
+              : 'text-paper/65 hover:bg-paper/10 hover:text-paper',
+          className,
+        )}
+      >
+        <Sparkles className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    );
+  }
+
   return (
     <div
       role="group"

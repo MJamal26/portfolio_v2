@@ -113,7 +113,8 @@ export function StackDiagram({ className }: { className?: string }) {
             }}
             className="flex flex-col items-center gap-3 sm:justify-center"
           >
-            <p className="font-mono text-xs text-ink/60">
+            {/* The card-coloured pill masks beams that pass behind the label in the stacked layout. */}
+            <p className="rounded-full bg-paper-raised px-2.5 py-0.5 font-mono text-xs text-ink/60">
               <span className="text-[var(--accent-on-surface)]">[{String.fromCharCode(65 + t)}]</span> {tier.label}
             </p>
             <ul className="flex flex-wrap justify-center gap-2 sm:flex-col sm:items-stretch sm:gap-3">

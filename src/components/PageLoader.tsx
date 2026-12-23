@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLenis } from 'lenis/react';
+import { useRef, useState } from 'react';
+import { useScrollLock } from '@/hooks/useScrollLock';
 import { gsap, useGSAP } from '@/lib/gsap';
 import { duration, ease } from '@/lib/motion-tokens';
 import { finishIntro, introPlaysOnLoad } from '@/lib/intro';
@@ -18,14 +18,7 @@ export default function PageLoader() {
   const [visible, setVisible] = useState(introPlaysOnLoad);
   const containerRef = useRef<HTMLDivElement>(null);
   const wordRef = useRef<HTMLParagraphElement>(null);
-  const lenis = useLenis();
-
-  // Only undo our own stop(), so a drawer or modal that stopped Lenis later stays in control.
-  useEffect(() => {
-    if (!visible || !lenis) return;
-    lenis.stop();
-    return () => lenis.start();
-  }, [visible, lenis]);
+  useScrollLock(visible);
 
   useGSAP(
     (_, contextSafe) => {

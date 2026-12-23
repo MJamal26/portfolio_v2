@@ -79,7 +79,7 @@ export function GlobalNav() {
           ref={navRef}
           aria-label="Primary"
           className={cn(
-            'pointer-events-auto flex w-full max-w-5xl items-center justify-between gap-3 rounded-2xl border px-3 py-1.5 shadow-[0_8px_32px_rgba(13,19,16,0.18)] backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color,color] duration-300',
+            'pointer-events-auto flex w-full max-w-5xl items-center justify-between gap-2 rounded-2xl border px-3 py-1.5 shadow-[0_8px_32px_rgba(13,19,16,0.18)] backdrop-blur-xl backdrop-saturate-150 transition-[background-color,border-color,color] duration-300',
             light
               ? 'border-ink/10 bg-paper/75 text-ink'
               : 'border-paper/10 bg-forest-dark/60 text-paper',
@@ -143,7 +143,7 @@ export function GlobalNav() {
             <Link
               to="/"
               className={cn(
-                'flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors duration-200',
+                'flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-medium transition-colors duration-200',
                 light ? 'hover:bg-ink/[0.07]' : 'hover:bg-paper/10',
               )}
             >
@@ -153,6 +153,13 @@ export function GlobalNav() {
           )}
 
           <div className="flex items-center gap-2">
+            {/* Compact switch where the full toggle doesn't fit: tablets, and phones off the
+                home page (on home, phones reach it in the menu drawer). */}
+            <FxToggle
+              tone={tone}
+              variant="compact"
+              className={onHome ? 'hidden md:grid lg:hidden' : 'grid lg:hidden'}
+            />
             <FxToggle tone={tone} className="hidden lg:flex" />
             {onHome && (
               <button
