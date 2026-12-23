@@ -1,27 +1,26 @@
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
 import { Autoplay } from "swiper/modules";
 import { Quote } from "lucide-react";
-// @ts-ignore
-import "swiper/css";
+import "swiper/swiper.css";
 import { testimonialsConfig } from "../config";
 
-gsap.registerPlugin(ScrollTrigger);
-
 export function Testimonials() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const swiperRef = useRef<SwiperType | null>(null);
-
   if (
     !testimonialsConfig.titleRegular &&
     testimonialsConfig.testimonials.length === 0
   )
     return null;
+  return <TestimonialsSection />;
+}
+
+function TestimonialsSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const swiperRef = useRef<SwiperType | null>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {

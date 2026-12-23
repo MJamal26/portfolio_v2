@@ -4,160 +4,131 @@
 
 @layer base {
   :root {
-    /* AirLens Color System - Deep Forest Charcoal Theme */
-    --background: 150 12% 7%; /* #0d1310 */
-    --foreground: 0 0% 96%; /* #f4f4f4 */
-    --card: 150 12% 10%;
-    --card-foreground: 0 0% 96%;
-    --popover: 150 12% 7%;
-    --popover-foreground: 0 0% 96%;
-    --primary: 0 0% 100%;
-    --primary-foreground: 150 12% 7%;
+    /* D-03 palette */
+    --canvas: #0d1310;
+    --canvas-raised: #151e19;
+    --paper: #f4f4ed;
+    --paper-raised: #eaeae0;
+    --ink: #111714;
+    --signal: #c8f53b;
+    --signal-deep: #1f6e52;
+
+    /* Accent used by focus rings and selection; light surfaces switch it to --signal-deep. */
+    --accent-on-surface: var(--signal);
+
+    /* shadcn/ui tokens (HSL channels), mapped onto the palette */
+    --background: 150 19% 6%; /* #0d1310 */
+    --foreground: 60 24% 94%; /* #f4f4ed */
+    --card: 150 15% 10%;
+    --card-foreground: 60 24% 94%;
+    --popover: 150 19% 6%;
+    --popover-foreground: 60 24% 94%;
+    --primary: 60 24% 94%;
+    --primary-foreground: 150 19% 6%;
     --secondary: 150 8% 15%;
-    --secondary-foreground: 0 0% 96%;
+    --secondary-foreground: 60 24% 94%;
     --muted: 150 8% 18%;
-    --muted-foreground: 0 0% 65%;
-    --accent: 0 0% 100%;
-    --accent-foreground: 150 12% 7%;
+    --muted-foreground: 60 6% 68%;
+    --accent: 75 90% 60%; /* #c8f53b */
+    --accent-foreground: 150 19% 6%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 100% / 0.1;
+    --border: 60 24% 94% / 0.1;
     --input: 150 8% 15%;
-    --ring: 0 0% 100%;
+    --ring: 75 90% 60%;
     --radius: 0.5rem;
-    
-    /* Custom properties */
-    --forest-dark: #0d1310;
-    --forest-mid: #1a2420;
-    --off-white: #f4f4f4;
-    --pure-white: #ffffff;
-    --soft-black: #1a1a1a;
   }
 
-  .light-section {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 10%;
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 10%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --border: 0 0% 0% / 0.08;
+  /* Mark light sections with data-surface="light" so accents keep AA contrast. */
+  [data-surface='light'] {
+    --accent-on-surface: var(--signal-deep);
   }
-}
 
-@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: auto;
+  }
+
+  /* clip, never hidden: hidden creates a scroll container and breaks position: sticky (D-03). */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   * {
     @apply border-border;
   }
-  
-  html {
-    scroll-behavior: auto;
-  }
-  
+
   body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'DM Sans', sans-serif;
-    overflow-x: hidden;
+    /* Exact hex tokens: the HSL --background rounds #0d1310 to #0c120f. */
+    @apply bg-forest-dark text-paper font-sans antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Manrope', sans-serif;
-  }
-  
-  .font-serif {
-    font-family: 'Playfair Display', serif;
-  }
-  
-  .font-sans {
-    font-family: 'Manrope', sans-serif;
-  }
-  
-  .font-body {
-    font-family: 'DM Sans', sans-serif;
-  }
-}
 
-@layer components {
-  /* Viewfinder overlay effect */
-  .viewfinder {
-    position: relative;
+  #root {
+    width: 100%;
   }
-  
-  .viewfinder::before,
-  .viewfinder::after {
-    content: "";
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    pointer-events: none;
-    z-index: 10;
-    transition: all 0.3s ease;
-  }
-  
-  .viewfinder::before {
-    top: 16px;
-    left: 16px;
-    border-top: 2px solid white;
-    border-left: 2px solid white;
-  }
-  
-  .viewfinder::after {
-    bottom: 16px;
-    right: 16px;
-    border-bottom: 2px solid white;
-    border-right: 2px solid white;
-  }
-  
-  .viewfinder-corners {
-    position: relative;
-  }
-  
-  .viewfinder-corners .corner-tr,
-  .viewfinder-corners .corner-bl {
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    pointer-events: none;
-    z-index: 10;
-  }
-  
-  .viewfinder-corners .corner-tr {
-    top: 16px;
-    right: 16px;
-    border-top: 2px solid white;
-    border-right: 2px solid white;
-  }
-  
-  .viewfinder-corners .corner-bl {
-    bottom: 16px;
-    left: 16px;
-    border-bottom: 2px solid white;
-    border-left: 2px solid white;
-  }
-}
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  ::selection {
+    background-color: var(--accent-on-surface);
+    color: var(--canvas);
   }
-  
-  .tracking-tight {
-    letter-spacing: -0.025em;
-  }
-  
-  .tracking-tighter {
-    letter-spacing: -0.05em;
-  }
-}
 
-/* Project card entrance — used by AllProjectsPage */
-@keyframes projCardIn {
-  from {
+  [data-surface='light'] ::selection {
+    color: var(--paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-on-surface);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    transition:
+      color 0.3s ease,
+      opacity 0.3s ease;
+  }
+
+  /* Lazy images fade in once loaded (src/main.tsx sets data-loaded). */
+  img {
+    transition: opacity 0.3s ease;
+  }
+
+  img[loading='lazy']:not([data-loaded]) {
     opacity: 0;
-    transform: translateY(22px) scale(0.94);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+
+  /* Subtle themed scrollbar */
+  html {
+    scrollbar-color: rgba(244, 244, 237, 0.2) var(--canvas);
   }
+
+  @media (min-width: 768px) {
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--canvas);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(244, 244, 237, 0.2);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(244, 244, 237, 0.3);
+    }
+  }
+}
+
+/* Swiper easing for the Testimonials carousel (removed with Swiper in P3). */
+.swiper-wrapper {
+  transition-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1) !important;
 }

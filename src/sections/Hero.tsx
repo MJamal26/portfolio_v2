@@ -1,24 +1,24 @@
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { heroConfig } from "../config";
 import LightRays from "../components/LightRays";
 import { GlitchText } from "../components/GlitchText";
 
-gsap.registerPlugin(ScrollTrigger);
-
 export function Hero() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-  const modelRef = useRef<HTMLDivElement>(null);
-  const overlayTextRef = useRef<HTMLDivElement>(null);
-
   if (
     !heroConfig.backgroundText &&
     !heroConfig.heroImage &&
     heroConfig.navLinks.length === 0
   )
     return null;
+  return <HeroSection />;
+}
+
+function HeroSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const modelRef = useRef<HTMLDivElement>(null);
+  const overlayTextRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const ctx = gsap.context(() => {

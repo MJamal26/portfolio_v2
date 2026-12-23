@@ -1,133 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import gsap from 'gsap';
 import { ExternalLink, X, Github } from 'lucide-react';
-import { useLenis } from '../hooks/useLenis';
+import { gsap } from '@/lib/gsap';
+import { projects, projectCategories, type Project, type ProjectCategory } from '@/data/projects';
 import Folder from '../components/Folder';
-
-/* ─────────────────────────────────────────────
-   Types
-───────────────────────────────────────────── */
-interface Project {
-  id: string;
-  title: string;
-  category: 'react' | 'reactnative'; //| 'fullstack'
-  year: string;
-  description: string;
-  tech: string[];
-  github?: string;
-  live?: string;
-}
-
-/* ─────────────────────────────────────────────
-   9 Projects — 3 per category. These are
-   ONLY used on this page; the main page's
-   Featured Projects section uses config.ts
-   and is completely untouched.
-───────────────────────────────────────────── */
-const PROJECTS: Project[] = [
-  // ── React ──────────────────────────────────
-  {
-    id: 'r1',
-    title: 'TaskFlow Dashboard',
-    category: 'react',
-    year: '2024',
-    description:
-      'A productivity dashboard with task management, calendar integration, and real-time notifications powered by Firebase and React Query.',
-    tech: ['React', 'TypeScript', 'Firebase', 'React Query'],
-    github: '#',
-    live: '#',
-  },
-  {
-    id: 'r2',
-    title: 'Portfolio Website',
-    category: 'react',
-    year: '2025',
-    description:
-      'A modern, animated personal portfolio built with React, GSAP scroll animations, and a deep forest dark theme.',
-    tech: ['React', 'GSAP', 'Tailwind CSS', 'Vite'],
-    github: '#',
-    live: '#',
-  },
-  {
-    id: 'r3',
-    title: 'UI Component Library',
-    category: 'react',
-    year: '2025',
-    description:
-      'A reusable, accessible React component library with Storybook docs and comprehensive Jest test coverage.',
-    tech: ['React', 'Storybook', 'Jest', 'TypeScript'],
-    github: '#',
-  },
-
-  // ── React Native ────────────────────────────
-  {
-    id: 'rn1',
-    title: 'WeatherNow App',
-    category: 'reactnative',
-    year: '2025',
-    description:
-      'Cross-platform mobile weather app with location-based hourly forecasts, animated charts, and gradient UI.',
-    tech: ['React Native', 'Expo', 'OpenWeather API'],
-    github: '#',
-    live: '#',
-  },
-  {
-    id: 'rn2',
-    title: 'FitTrack Mobile',
-    category: 'reactnative',
-    year: '2025',
-    description:
-      'A fitness tracker that lets users log workouts, visualise progress with Victory charts, and hit daily goals.',
-    tech: ['React Native', 'AsyncStorage', 'Victory Native'],
-    github: '#',
-  },
-  {
-    id: 'rn3',
-    title: 'SelfSync',
-    category: 'reactnative',
-    year: '2025',
-    description:
-      'A personal app with AI-powered calorie tracking and workout tracking using Groq AI and SQLite.',
-    tech: ['React Native', 'Groq AI', 'SQLite'],
-    github: '#',
-    live: '#',
-  },
-
-  // ── Full Stack ──────────────────────────────
-  // {
-  //   id: 'fs1',
-  //   title: 'ShopEase E-commerce',
-  //   category: 'fullstack',
-  //   year: '2024',
-  //   description:
-  //     'Full-stack e-commerce platform with React frontend, Node.js REST API, Stripe payments, and an admin dashboard.',
-  //   tech: ['React', 'Node.js', 'MongoDB', 'Stripe'],
-  //   github: '#',
-  //   live: '#',
-  // },
-  // {
-  //   id: 'fs2',
-  //   title: 'DevCollab Platform',
-  //   category: 'fullstack',
-  //   year: '2025',
-  //   description:
-  //     'A collaboration platform for devs with real-time chat via Socket.io, project boards, and GitHub OAuth integration.',
-  //   tech: ['React', 'Express', 'PostgreSQL', 'Socket.io'],
-  //   github: '#',
-  // },
-  // {
-  //   id: 'fs3',
-  //   title: 'BlogCraft CMS',
-  //   category: 'fullstack',
-  //   year: '2025',
-  //   description:
-  //     'A headless CMS with rich-text editor, SEO tooling, Cloudinary image optimisation, and a Next.js storefront.',
-  //   tech: ['Next.js', 'Prisma', 'PostgreSQL', 'Cloudinary'],
-  //   github: '#',
-  //   live: '#',
-  // },
-];
 
 /* ─────────────────────────────────────────────
    Category definitions
@@ -160,40 +36,14 @@ const ReactNativeIcon = () => (
   </svg>
 );
 
-// const FullStackIcon = () => (
-//   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-label="Full Stack">
-//     <rect x="2.5" y="3" width="19" height="4.5" rx="1.2" stroke="#fff" strokeWidth="1.5" fill="none" />
-//     <rect x="2.5" y="9.5" width="19" height="4.5" rx="1.2" stroke="#fff" strokeWidth="1.5" fill="none" />
-//     <rect x="2.5" y="16" width="19" height="4.5" rx="1.2" stroke="#fff" strokeWidth="1.5" fill="none" />
-//     <circle cx="5.8" cy="5.25" r="1" fill="#fff" />
-//     <circle cx="5.8" cy="11.75" r="1" fill="#fff" />
-//     <circle cx="5.8" cy="18.25" r="1" fill="#fff" />
-//   </svg>
-// );
+// Folder face colour + icon per category (labels come from src/data/projects.ts).
+// The Folder UI is replaced in P3; colours stay within the D-03 forest palette.
+const CATEGORY_LOOK: Record<ProjectCategory, { color: string; icon: ReactNode }> = {
+  mobile: { color: '#3d6b55', icon: <ReactNativeIcon /> },
+  'fullstack-web': { color: '#4E8C7A', icon: <ReactIcon /> },
+};
 
-const CATEGORIES = [
-  {
-    id: 'react' as const,
-    label: 'React',
-    subtitle: 'Web Apps',
-    color: '#4E8C7A',   // muted forest teal — echoes the green theme
-    icon: <ReactIcon />,
-  },
-  {
-    id: 'reactnative' as const,
-    label: 'React Native',
-    subtitle: 'Mobile Apps',
-    color: '#7B6EAA',   // dusty slate-violet — cool contrast without clashing
-    icon: <ReactNativeIcon />,
-  },
-  // {
-  //   id: 'fullstack' as const,
-  //   label: 'Full Stack',
-  //   subtitle: 'End-to-End',
-  //   color: '#A8825C',   // warm copper — earthy depth on dark bg
-  //   icon: <FullStackIcon />,
-  // },
-];
+const CATEGORIES = projectCategories.map((c) => ({ ...c, ...CATEGORY_LOOK[c.id] }));
 
 /* ─────────────────────────────────────────────
    Project Detail Modal
@@ -236,7 +86,17 @@ function ProjectModal({
           </div>
 
           <h2 className="text-2xl font-sans font-bold text-white mb-3">{project.title}</h2>
-          <p className="text-white/60 font-body text-sm leading-relaxed mb-6">{project.description}</p>
+          <p className="text-white/70 font-body text-sm leading-relaxed mb-4">{project.summary}</p>
+          {project.highlights.length > 0 && (
+            <ul className="mb-6 space-y-1.5">
+              {project.highlights.map((h) => (
+                <li key={h} className="text-white/60 font-body text-sm leading-relaxed pl-4 relative">
+                  <span className="absolute left-0 top-2 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                  {h}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {/* Tech stack */}
           <div className="mb-7">
@@ -254,10 +114,15 @@ function ProjectModal({
           </div>
 
           {/* Links */}
-          <div className="flex gap-3 flex-wrap">
-            {project.github && (
+          <div className="flex gap-3 flex-wrap items-center">
+            {!project.links.repo && !project.links.live && (
+              <p className="font-mono text-xs text-white/50">{project.status}</p>
+            )}
+            {project.links.repo && (
               <a
-                href={project.github}
+                href={project.links.repo}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex items-center gap-2 text-sm font-body text-white/70 border border-white/15
                   hover:border-white/40 hover:text-white px-4 py-2 rounded-full transition-all duration-300 hover:bg-white/5"
               >
@@ -265,9 +130,11 @@ function ProjectModal({
                 GitHub
               </a>
             )}
-            {project.live && (
+            {project.links.live && (
               <a
-                href={project.live}
+                href={project.links.live}
+                target="_blank"
+                rel="noreferrer"
                 className="inline-flex items-center gap-2 text-sm font-body px-4 py-2 rounded-full
                   transition-all duration-300 hover:opacity-80"
                 style={{ borderWidth: 1, borderStyle: 'solid', borderColor: color, backgroundColor: color + '20', color }}
@@ -301,16 +168,16 @@ function ProjectModal({
 ───────────────────────────────────────────── */
 function CategorySection({
   cat,
-  projects,
+  items,
   onSelectProject,
 }: {
   cat: (typeof CATEGORIES)[number];
-  projects: Project[];
+  items: Project[];
   onSelectProject: (p: Project) => void;
 }) {
   // Each paper = a mini project card that is clickable when the folder is open.
   // Using inline styles (not Tailwind) so they work at any transform scale.
-  const papers = projects.map((p) => (
+  const papers = items.map((p) => (
     <button
       key={p.id}
       data-project-clickable="true"
@@ -401,17 +268,17 @@ function CategorySection({
           {cat.label}
         </p>
         <p style={{
-          fontFamily: 'DM Sans, sans-serif',
+          fontFamily: 'Manrope, sans-serif',
           fontSize: '11px',
           textTransform: 'uppercase',
           letterSpacing: '0.1em',
           color: cat.color,
           marginBottom: '4px',
         }}>
-          {cat.subtitle} · {projects.length} projects
+          {cat.subtitle} · {items.length} {items.length === 1 ? 'project' : 'projects'}
         </p>
         <p style={{
-          fontFamily: 'DM Sans, sans-serif',
+          fontFamily: 'Manrope, sans-serif',
           fontSize: '10px',
           color: 'rgba(255,255,255,0.3)',
         }}>
@@ -426,7 +293,6 @@ function CategorySection({
    Page
 ───────────────────────────────────────────── */
 export function AllProjectsPage() {
-  useLenis();
   const navigate = useNavigate();
   const headerRef = useRef<HTMLDivElement>(null);
   const foldersRef = useRef<HTMLDivElement>(null);
@@ -435,8 +301,6 @@ export function AllProjectsPage() {
   const selectedCat = selectedProject
     ? CATEGORIES.find((c) => c.id === selectedProject.category)!
     : null;
-
-  useEffect(() => { window.scrollTo({ top: 0 }); }, []);
 
   // Header enter
   useEffect(() => {
@@ -467,7 +331,7 @@ export function AllProjectsPage() {
   }, []);
 
   return (
-    <main className="min-h-screen w-full bg-forest-dark text-white overflow-x-hidden">
+    <main className="min-h-screen w-full bg-forest-dark text-white overflow-x-clip">
 
       {/* ── Hero Header ── */}
       {/* pt-20 accounts for the fixed GlobalNav height */}
@@ -496,12 +360,12 @@ export function AllProjectsPage() {
           grid grid-cols-1 md:grid-cols-3 gap-32 md:gap-12 items-start"
       >
         {CATEGORIES.map((cat) => {
-          const catProjects = PROJECTS.filter((p) => p.category === cat.id);
+          const catProjects = projects.filter((p) => p.category === cat.id);
           return (
             <div key={cat.id} className="folder-col opacity-0">
               <CategorySection
                 cat={cat}
-                projects={catProjects}
+                items={catProjects}
                 onSelectProject={setSelectedProject}
               />
             </div>
@@ -512,7 +376,7 @@ export function AllProjectsPage() {
       {/* ── Footer ── */}
       <div className="border-t border-white/10 px-6 md:px-12 py-8 flex flex-col md:flex-row
         items-center justify-between gap-4 max-w-7xl mx-auto">
-        <p className="text-white/30 font-body text-sm">{PROJECTS.length} projects total</p>
+        <p className="text-white/30 font-body text-sm">{projects.length} projects total</p>
         <button
           onClick={() => navigate('/')}
           className="flex items-center gap-2 text-white/50 hover:text-white transition-colors duration-300 group text-sm font-body"

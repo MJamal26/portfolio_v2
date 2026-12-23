@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { whyChooseMeConfig } from "../config";
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface CounterProps {
   end: number;
@@ -26,6 +23,7 @@ function Counter({
 
     const startTime = Date.now();
     const endTime = startTime + duration * 1000;
+    let frame = 0;
 
     const updateCount = () => {
       const now = Date.now();
@@ -39,13 +37,14 @@ function Counter({
       }
 
       if (now < endTime) {
-        requestAnimationFrame(updateCount);
+        frame = requestAnimationFrame(updateCount);
       } else {
         setCount(end);
       }
     };
 
-    requestAnimationFrame(updateCount);
+    frame = requestAnimationFrame(updateCount);
+    return () => cancelAnimationFrame(frame);
   }, [end, duration, shouldAnimate]);
 
   return (
@@ -57,19 +56,22 @@ function Counter({
 }
 
 export function WhyChooseMe() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<HTMLDivElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
-  const wideRef = useRef<HTMLDivElement>(null);
-  const [shouldAnimateStats, setShouldAnimateStats] = useState(false);
-
   if (
     !whyChooseMeConfig.titleRegular &&
     whyChooseMeConfig.stats.length === 0 &&
     whyChooseMeConfig.featureCards.length === 0
   )
     return null;
+  return <WhyChooseMeSection />;
+}
+
+function WhyChooseMeSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
+  const wideRef = useRef<HTMLDivElement>(null);
+  const [shouldAnimateStats, setShouldAnimateStats] = useState(false);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -251,7 +253,7 @@ export function WhyChooseMe() {
   return (
     <section
       ref={sectionRef}
-      id="about"
+      id="experience"
       className="relative w-full py-24 md:py-32 bg-white"
     >
       <div className="max-w-7xl mx-auto px-6 md:px-12">

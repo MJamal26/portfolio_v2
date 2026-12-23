@@ -1,10 +1,7 @@
 import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { introGridConfig } from '../config';
 import { TechMarquee } from '../components/TechMarquee';
-
-gsap.registerPlugin(ScrollTrigger);
 
 // Per-image animation config: unique direction, rotation, parallax depth, stagger order
 const imageAnimConfigs = [
@@ -21,13 +18,16 @@ const imageAnimConfigs = [
 ];
 
 export function IntroGrid() {
+  if (!introGridConfig.titleLine1 && !introGridConfig.titleLine2 && introGridConfig.portfolioImages.length === 0) return null;
+  return <IntroGridSection />;
+}
+
+function IntroGridSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const titleLine1Ref = useRef<HTMLDivElement>(null);
   const titleLine2Ref = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLParagraphElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-
-  if (!introGridConfig.titleLine1 && !introGridConfig.titleLine2 && introGridConfig.portfolioImages.length === 0) return null;
 
   useEffect(() => {
     const ctx = gsap.context(() => {

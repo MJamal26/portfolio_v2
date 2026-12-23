@@ -1,6 +1,17 @@
-// Site Configuration
-// Mohamed Jamal - Frontend Developer Portfolio
+// Site configuration: copy for every section.
+// Source of truth for facts: the verified Dec 2026 resume (AGENT_SYNC.md §3).
+// Projects live in src/data/projects.ts.
 const hero = "/hero.png";
+
+export const profile = {
+  name: "Mohamed Jamal",
+  headline: "Full-Stack & Mobile Developer",
+  location: "Chennai, India",
+  email: "mjamal2603@gmail.com",
+  github: "https://github.com/MJamal26",
+  // TODO(Mohamed): add your LinkedIn profile URL to show it in the footer.
+  linkedin: "",
+} as const;
 
 export interface SiteConfig {
   language: string;
@@ -10,9 +21,9 @@ export interface SiteConfig {
 
 export const siteConfig: SiteConfig = {
   language: "en",
-  siteTitle: "Mohamed Jamal | Frontend Developer",
+  siteTitle: "Mohamed Jamal | Full-Stack & Mobile Developer",
   siteDescription:
-    "Portfolio of Mohamed Jamal - Frontend Developer specializing in React and React Native. Building modern, responsive web applications with passion and dedication.",
+    "Mohamed Jamal, full-stack and mobile developer in Chennai. React, React Native and Flutter apps with FastAPI, Node.js and GraphQL backends.",
 };
 
 // Hero Section
@@ -20,7 +31,6 @@ export interface HeroConfig {
   backgroundText: string;
   heroImage: string;
   heroImageAlt: string;
-  // overlayText: string;
   brandName: string;
   navLinks: { label: string; href: string }[];
 }
@@ -28,12 +38,12 @@ export interface HeroConfig {
 export const heroConfig: HeroConfig = {
   backgroundText: "MOHAMED JAMAL",
   heroImage: hero,
-  heroImageAlt: "Mohamed Jamal - Frontend Developer",
-  // overlayText: "Crafted with passion by Mohamed",
+  heroImageAlt: "Portrait of Mohamed Jamal",
   brandName: "MJ",
   navLinks: [
     { label: "Home", href: "/" },
     { label: "About", href: "#about" },
+    { label: "Experience", href: "#experience" },
     { label: "Projects", href: "#projects" },
     { label: "Services", href: "#services" },
     { label: "Contact", href: "#contact" },
@@ -55,76 +65,34 @@ export interface IntroGridConfig {
 }
 
 export const introGridConfig: IntroGridConfig = {
-  titleLine1: "Building Digital",
-  titleLine2: "Experiences",
+  titleLine1: "Web and mobile apps,",
+  titleLine2: "built to ship",
   description:
-    "I'm Mohamed Jamal, a passionate frontend developer with months of professional experience in React development. Currently expanding my skills into React Native to build cross-platform mobile applications. I love creating clean, modern, and user-friendly interfaces that make a difference.",
+    "I'm Mohamed Jamal, a full-stack and mobile developer in Chennai. I build interfaces in React, React Native and Flutter, and the APIs behind them in FastAPI, Node.js and GraphQL. I work as a Junior Software Developer at Cyber Heals, after an internship at BlackDart Labs where I shipped React Native screens used daily on iOS and Android.",
+  // Retired in P2 (AGENT_SYNC.md §10.3): these images are being replaced.
   portfolioImages: [
-    { src: "/portfolio-1.jpg", alt: "React Dashboard Project" },
-    { src: "/portfolio-2.jpg", alt: "E-commerce Interface" },
-    { src: "/portfolio-3.jpg", alt: "Mobile App Design" },
-    { src: "/portfolio-4.jpg", alt: "Landing Page Design" },
-    { src: "/portfolio-5.jpg", alt: "Component Library" },
+    { src: "/portfolio-1.jpg", alt: "Dashboard interface" },
+    { src: "/portfolio-2.jpg", alt: "E-commerce interface" },
+    { src: "/portfolio-3.jpg", alt: "Mobile app screens" },
+    { src: "/portfolio-4.jpg", alt: "Landing page" },
+    { src: "/portfolio-5.jpg", alt: "Component library" },
   ],
-  accentText: "Selected Works - 2025",
+  accentText: "Selected work · 2025–2026",
 };
 
-// Featured Projects Section
-export interface Project {
-  id: number;
-  title: string;
-  category: string;
-  year: string;
-  image: string;
-  description: string;
-}
-
+// Featured Projects Section (project data: src/data/projects.ts)
 export interface FeaturedProjectsConfig {
   subtitle: string;
   titleRegular: string;
   titleItalic: string;
   viewAllText: string;
-  viewAllHref: string;
-  viewProjectText: string;
-  projects: Project[];
 }
 
 export const featuredProjectsConfig: FeaturedProjectsConfig = {
-  subtitle: "Featured Work",
-  titleRegular: "My",
-  titleItalic: "Projects",
-  viewAllText: "View All Projects",
-  viewAllHref: "#projects",
-  viewProjectText: "View Project",
-  projects: [
-    {
-      id: 1,
-      title: "TaskFlow Dashboard",
-      category: "React Web App",
-      year: "2024",
-      image: "/project-1.jpg",
-      description:
-        "A productivity dashboard built with React, featuring task management, calendar integration, and real-time notifications using Firebase.",
-    },
-    {
-      id: 2,
-      title: "ShopEase E-commerce",
-      category: "Full Stack",
-      year: "2024",
-      image: "/project-2.jpg",
-      description:
-        "Modern e-commerce platform with React frontend, shopping cart functionality, and seamless checkout experience.",
-    },
-    {
-      id: 3,
-      title: "WeatherNow App",
-      category: "React Native",
-      year: "2025",
-      image: "/project-3.jpg",
-      description:
-        "Cross-platform mobile weather application built with React Native, featuring location-based forecasts and beautiful UI.",
-    },
-  ],
+  subtitle: "Selected work",
+  titleRegular: "Featured",
+  titleItalic: "projects",
+  viewAllText: "All projects",
 };
 
 // Services Section
@@ -143,40 +111,40 @@ export interface ServicesConfig {
 }
 
 export const servicesConfig: ServicesConfig = {
-  subtitle: "What I Offer",
-  titleLine1: "Services I",
-  titleLine2Italic: "Provide",
+  subtitle: "Capabilities",
+  titleLine1: "What I",
+  titleLine2Italic: "build",
   description:
-    "As a dedicated frontend developer, I offer a range of services to help bring your digital ideas to life. From responsive web applications to mobile apps, I'm committed to delivering quality work.",
+    "From the interface on the phone to the API behind it and the server it runs on.",
   services: [
     {
-      iconName: "Sparkles",
-      title: "React Development",
+      iconName: "Smartphone",
+      title: "Cross-platform mobile",
       description:
-        "Building modern, responsive web applications using React with clean code and best practices.",
+        "iOS and Android apps with React Native and Flutter, from first screen to production release.",
     },
     {
-      iconName: "Diamond",
-      title: "UI/UX Implementation",
+      iconName: "Globe",
+      title: "Full-stack web",
       description:
-        "Transforming designs into pixel-perfect, interactive interfaces with attention to detail.",
+        "Responsive web apps in React and TypeScript, with routing, state and reusable UI modules.",
     },
     {
-      iconName: "Users",
-      title: "React Native Apps",
+      iconName: "Server",
+      title: "Backend & APIs",
       description:
-        "Developing cross-platform mobile applications that work seamlessly on iOS and Android.",
+        "REST and GraphQL APIs with FastAPI and Node.js (Express), backed by MongoDB.",
     },
     {
-      iconName: "Camera",
-      title: "Component Libraries",
+      iconName: "Cloud",
+      title: "Cloud & delivery",
       description:
-        "Creating reusable, well-documented component systems for scalable applications.",
+        "Deployments on DigitalOcean, Git and GitHub workflows, and performance work before release.",
     },
   ],
 };
 
-// Why Choose Me Section
+// Experience Section (WhyChooseMe; becomes ExperienceTimeline in P3)
 export interface StatItem {
   value: number;
   suffix: string;
@@ -204,40 +172,42 @@ export interface WhyChooseMeConfig {
 }
 
 export const whyChooseMeConfig: WhyChooseMeConfig = {
-  subtitle: "Why Work With Me",
-  titleRegular: "My",
-  titleItalic: "Journey",
-  statsLabel: "By The Numbers",
+  subtitle: "Experience",
+  titleRegular: "Where I've",
+  titleItalic: "shipped",
+  statsLabel: "In numbers",
   stats: [
-    { value: 8, suffix: "+", label: "Months Experience" },
-    { value: 5, suffix: "+", label: "Projects Completed" },
-    { value: 100, suffix: "%", label: "Dedication" },
-    { value: 24, suffix: "/7", label: "Learning Mode" },
+    { value: 1, suffix: " yr", label: "Industry experience" },
+    { value: 100, suffix: "+", label: "Daily active users on Safe Commute" },
+    { value: 3, suffix: "", label: "Platforms: web, iOS and Android" },
+    { value: 2, suffix: "", label: "Production stacks: React and Flutter" },
   ],
   featureCards: [
     {
       image: "/feature-1.jpg",
-      imageAlt: "Code Quality",
-      title: "Clean Code",
+      imageAlt: "Code on a laptop screen",
+      title: "Cyber Heals",
       description:
-        "I write maintainable, well-structured code following industry best practices and standards.",
+        "Junior Software Developer since Aug 2026. Flutter, React and Python apps, deployed on DigitalOcean.",
     },
     {
       image: "/feature-2.jpg",
-      imageAlt: "Continuous Learning",
-      title: "Always Learning",
+      imageAlt: "Developer workspace",
+      title: "BlackDart Labs",
       description:
-        "Constantly expanding my skills through courses, documentation, and hands-on practice.",
+        "Software Engineer Intern, Dec 2025 – Jul 2026. React modules, React Native screens for Safe Commute, REST to GraphQL migration.",
     },
   ],
   wideImage: "/wide-feature.jpg",
   wideImageAlt: "Development workspace",
-  wideTitle: "Passion Meets Code",
+  wideTitle: "From automobile engineering to software",
   wideDescription:
-    "Every project is an opportunity to learn, grow, and create something meaningful. I'm excited to bring fresh ideas and dedicated effort to every challenge.",
+    "B.E. Automobile Engineering, Bannari Amman Institute of Technology (2021–2025). A systems-engineering background, now applied to web and mobile software.",
 };
 
 // Testimonials Section
+// Intentionally empty: no placeholder quotes (D-04). The section renders nothing
+// until real testimonials are added, and P3 replaces it with "How I ship".
 export interface Testimonial {
   id: number;
   name: string;
@@ -254,35 +224,10 @@ export interface TestimonialsConfig {
 }
 
 export const testimonialsConfig: TestimonialsConfig = {
-  subtitle: "What People Say",
-  titleRegular: "Kind",
-  titleItalic: "Words",
-  testimonials: [
-    {
-      id: 1,
-      name: "Ahmed Hassan",
-      role: "Senior Developer",
-      image: "/testimonial-1.jpg",
-      quote:
-        "Mohamed shows incredible dedication and eagerness to learn. His React skills have grown tremendously in just a few months. He's a valuable team player.",
-    },
-    {
-      id: 2,
-      name: "Sarah Mitchell",
-      role: "Project Manager",
-      image: "/testimonial-2.jpg",
-      quote:
-        "Working with Mohamed has been a pleasure. He brings fresh perspectives and delivers quality work on time. His enthusiasm is contagious!",
-    },
-    {
-      id: 3,
-      name: "Karim El-Sayed",
-      role: "Tech Lead",
-      image: "/testimonial-3.jpg",
-      quote:
-        "Despite being new to the field, Mohamed's commitment to writing clean code and his problem-solving abilities are impressive. Great potential!",
-    },
-  ],
+  subtitle: "",
+  titleRegular: "",
+  titleItalic: "",
+  testimonials: [],
 };
 
 // FAQ Section
@@ -303,36 +248,36 @@ export interface FAQConfig {
 }
 
 export const faqConfig: FAQConfig = {
-  subtitle: "Common Questions",
-  titleRegular: "Frequently",
-  titleItalic: "Asked",
-  ctaText: "Still have questions?",
-  ctaButtonText: "Get in Touch",
+  subtitle: "FAQ",
+  titleRegular: "Common",
+  titleItalic: "questions",
+  ctaText: "Have a project or role in mind?",
+  ctaButtonText: "Get in touch",
   ctaHref: "#contact",
   faqs: [
     {
       id: "1",
-      question: "What technologies do you work with?",
+      question: "What do you work with?",
       answer:
-        "I primarily work with React for web development and I'm currently learning React Native for mobile apps. My stack includes JavaScript, TypeScript, HTML5, CSS3, Tailwind CSS, and various React libraries and tools.",
+        "React and TypeScript on the web, React Native and Flutter on mobile, and FastAPI, Node.js and GraphQL on the backend, with MongoDB for data and DigitalOcean for deployment.",
     },
     {
       id: "2",
       question: "How much experience do you have?",
       answer:
-        "I have 4 months of professional experience as a frontend developer. While I'm relatively new to the industry, I bring fresh enthusiasm, modern knowledge, and a strong commitment to continuous learning.",
+        "About a year in industry. I've been a Junior Software Developer at Cyber Heals since August 2026. Before that I was a Software Engineer Intern at BlackDart Labs (December 2025 – July 2026), where I shipped React Native screens for Safe Commute, used by 100+ people a day, and helped migrate REST endpoints to GraphQL.",
     },
     {
       id: "3",
-      question: "Are you available for freelance work?",
+      question: "Are you open to new work?",
       answer:
-        "Yes! I'm open to freelance opportunities, internships, and collaborative projects. I'm eager to take on new challenges and expand my portfolio while delivering quality work.",
+        "Yes. I'm based in Chennai and open to remote work worldwide. The quickest way to reach me is email.",
     },
     {
       id: "4",
       question: "What kind of projects interest you?",
       answer:
-        "I'm interested in web applications, mobile apps, and any project that allows me to grow as a developer. I particularly enjoy building user interfaces and learning new technologies.",
+        "Cross-platform mobile apps and full-stack web products, especially ones where one API serves both web and mobile clients.",
     },
   ],
 };
@@ -364,36 +309,27 @@ export interface FooterConfig {
 }
 
 export const footerConfig: FooterConfig = {
-  logoText: "REACT DEV",
-  contactLabel: "Get in Touch",
-  email: "mjamal2603@gmail.com",
-  locationText: "Available Worldwide\nRemote Friendly",
+  logoText: "JAMAL",
+  contactLabel: "Get in touch",
+  email: profile.email,
+  locationText: "Chennai, India\nOpen to remote work",
   navigationLabel: "Navigation",
   navLinks: [
     { label: "About", href: "#about" },
+    { label: "Experience", href: "#experience" },
     { label: "Projects", href: "#projects" },
     { label: "Services", href: "#services" },
     { label: "FAQ", href: "#faq" },
   ],
-  socialLabel: "Follow Along",
+  socialLabel: "Elsewhere",
   socialLinks: [
-    { iconName: "Linkedin", href: "https://linkedin.com", label: "LinkedIn" },
-    { iconName: "Twitter", href: "https://twitter.com", label: "Twitter" },
-    {
-      iconName: "Instagram",
-      href: "https://instagram.com",
-      label: "Instagram",
-    },
-    {
-      iconName: "Mail",
-      href: "mailto:mjamal2603@gmail.com",
-      label: "Email",
-    },
+    { iconName: "Github", href: profile.github, label: "GitHub" },
+    ...(profile.linkedin
+      ? [{ iconName: "Linkedin", href: profile.linkedin, label: "LinkedIn" }]
+      : []),
+    { iconName: "Mail", href: `mailto:${profile.email}`, label: "Email" },
   ],
-  tagline: "Building the web,\none component at a time.",
-  copyright: "© 2026 Mohamed Jamal. All rights reserved.",
-  bottomLinks: [
-    { label: "Privacy Policy", href: "#" },
-    { label: "Terms of Service", href: "#" },
-  ],
+  tagline: "Web and mobile apps,\nshipped to production.",
+  copyright: `© ${new Date().getFullYear()} Mohamed Jamal`,
+  bottomLinks: [],
 };

@@ -7,7 +7,9 @@ module.exports = {
       fontFamily: {
         sans: ['Manrope', 'sans-serif'],
         serif: ['Playfair Display', 'serif'],
-        body: ['DM Sans', 'sans-serif'],
+        // Alias kept so existing `font-body` classes resolve to Manrope (D-04).
+        body: ['Manrope', 'sans-serif'],
+        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -15,13 +17,30 @@ module.exports = {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        // D-03 palette. Dark surfaces:
         forest: {
           dark: "#0d1310",
-          mid: "#1a2420",
+          mid: "#151e19", // elevated dark surface
           light: "#2a3a34",
         },
-        offwhite: "#f4f4f4",
-        softblack: "#1a1a1a",
+        // Light surfaces:
+        paper: {
+          DEFAULT: "#f4f4ed",
+          raised: "#eaeae0",
+        },
+        ink: "#111714",
+        // Single accent: `signal` on dark surfaces, `signal-deep` on light ones.
+        signal: {
+          DEFAULT: "#c8f53b",
+          deep: "#1f6e52",
+        },
+        // D-03 bans pure #fff/#000: every white/black utility (and its /opacity
+        // variants) resolves to the palette instead, including in shadcn ui.
+        white: "#f4f4ed",
+        black: "#0d1310",
+        // Legacy names, re-pointed at the new palette until P2/P3 replace them.
+        offwhite: "#eaeae0",
+        softblack: "#111714",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

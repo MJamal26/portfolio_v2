@@ -1,25 +1,24 @@
 import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Instagram, Twitter, Linkedin, Mail, type LucideIcon } from 'lucide-react';
+import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { Github, Linkedin, Mail, type LucideIcon } from 'lucide-react';
 import { footerConfig } from '../config';
 import CircularText from '../components/CircularText';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const iconMap: Record<string, LucideIcon> = {
-  Instagram,
-  Twitter,
+  Github,
   Linkedin,
   Mail,
 };
 
 export function Footer() {
+  if (!footerConfig.logoText && !footerConfig.email && footerConfig.navLinks.length === 0) return null;
+  return <FooterSection />;
+}
+
+function FooterSection() {
   const footerRef = useRef<HTMLElement>(null);
   const logoRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-
-  if (!footerConfig.logoText && !footerConfig.email && footerConfig.navLinks.length === 0) return null;
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -196,7 +195,7 @@ export function Footer() {
       {/* Signature stamp — bottom-right corner, above copyright */}
       <div className="absolute bottom-16 right-6 md:right-12 hidden md:block">
         <CircularText
-          text="REACT DEVELOPER • FRONTEND • "
+          text="FULL-STACK • MOBILE • REACT • FLUTTER • "
           spinDuration={18}
           onHover="goBonkers"
           className="!w-[110px] !h-[110px] text-softblack/25 !text-[10px]"

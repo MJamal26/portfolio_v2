@@ -1,24 +1,24 @@
 import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Camera, Diamond, Users, Sparkles, type LucideIcon } from 'lucide-react';
+import { gsap, ScrollTrigger } from '@/lib/gsap';
+import { Cloud, Globe, Server, Smartphone, type LucideIcon } from 'lucide-react';
 import { servicesConfig } from '../config';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const iconMap: Record<string, LucideIcon> = {
-  Camera,
-  Diamond,
-  Users,
-  Sparkles,
+  Cloud,
+  Globe,
+  Server,
+  Smartphone,
 };
 
 export function Services() {
+  if (!servicesConfig.titleLine1 && servicesConfig.services.length === 0) return null;
+  return <ServicesSection />;
+}
+
+function ServicesSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-
-  if (!servicesConfig.titleLine1 && servicesConfig.services.length === 0) return null;
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -95,7 +95,7 @@ export function Services() {
           {/* Right Column - Services Grid */}
           <div ref={gridRef} className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-white/10">
             {servicesConfig.services.map((service, index) => {
-              const Icon = iconMap[service.iconName] || Camera;
+              const Icon = iconMap[service.iconName] || Globe;
               return (
                 <div
                   key={index}
