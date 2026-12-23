@@ -2,7 +2,7 @@
 // Source of truth for facts: the verified Dec 2026 resume (AGENT_SYNC.md §3).
 // Projects live in src/data/projects.ts.
 // Portrait in public/hero/: transparent WebP resized from the 1365×2048 original
-// (public/hero.png, kept as the source and not loaded by the page).
+// (hero.png, removed from the site; it is in git history at 5dd8128).
 const heroWidths = [360, 480, 600, 720, 960, 1365];
 const heroSrcSet = heroWidths.map((w) => `/hero/hero-${w}.webp ${w}w`).join(", ");
 
