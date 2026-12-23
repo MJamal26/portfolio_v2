@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { principlesConfig } from '@/config';
 import { SectionHeader } from '@/components/SectionHeader';
+import { PrincipleCard } from '@/components/ui/PrincipleCard';
 import { useReveal } from '@/hooks/useReveal';
 
 export function EngineeringPrinciples() {
@@ -27,18 +28,15 @@ function PrinciplesSection() {
       <div className="mx-auto max-w-7xl px-6 md:px-12">
         <SectionHeader heading={principlesConfig} titleId="principles-title" tone="light" />
 
-        <ol data-reveal-stagger className="mt-14 grid gap-4 md:grid-cols-3">
+        {/* With a mouse, the cards that are not hovered step back (no blur). Only the decorative
+            code header dims and greys, so every card's text keeps AA contrast. */}
+        <ol
+          data-reveal-stagger
+          className="mt-14 grid gap-4 md:grid-cols-3 [@media(hover:hover)]:[&:has(>li:hover)>li:not(:hover)_[data-principle-matrix]]:opacity-40 [@media(hover:hover)]:[&:has(>li:hover)>li:not(:hover)_[data-principle-matrix]]:grayscale"
+        >
           {principles.map((principle, i) => (
-            <li
-              key={principle.title}
-              className="flex flex-col justify-between gap-10 rounded-3xl border border-ink/10 bg-paper-raised p-6 md:p-8"
-            >
-              <div>
-                <p className="font-mono text-xs text-signal-deep">[{String(i + 1).padStart(2, '0')}]</p>
-                <h3 className="mt-3 text-xl font-bold tracking-[-0.02em] md:text-2xl">{principle.title}</h3>
-                <p className="mt-3 text-pretty text-[15px] leading-relaxed text-ink/70 md:text-base">{principle.body}</p>
-              </div>
-              <p className="border-t border-ink/10 pt-4 font-mono text-xs text-ink/65">{principle.proof}</p>
+            <li key={principle.title}>
+              <PrincipleCard principle={principle} index={i} />
             </li>
           ))}
         </ol>

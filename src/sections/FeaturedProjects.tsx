@@ -6,7 +6,9 @@ import { featuredProjects, projects } from '@/data/projects';
 import { SectionHeader } from '@/components/SectionHeader';
 import { LazyCaseStudySheet } from '@/components/projects/LazyCaseStudySheet';
 import { ProjectCard } from '@/components/projects/ProjectCard';
+import { ProjectCursorPill } from '@/components/projects/ProjectCursorPill';
 import { useReveal } from '@/hooks/useReveal';
+import { useSafeMotion } from '@/hooks/useSafeMotion';
 
 /** Placement on large screens (12 columns), matched to `featuredProjects` order. */
 const SPANS = ['md:col-span-1 lg:col-span-7', 'md:col-span-1 lg:col-span-5', 'md:col-span-2 lg:col-span-12'];
@@ -20,6 +22,7 @@ export function FeaturedProjects() {
 function FeaturedProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const { canHover, reducedMotion } = useSafeMotion();
   useReveal(sectionRef);
 
   return (
@@ -56,6 +59,7 @@ function FeaturedProjectsSection() {
         </div>
       </div>
 
+      {canHover && !reducedMotion && openIndex === null && <ProjectCursorPill />}
       <LazyCaseStudySheet projects={featuredProjects} index={openIndex} onIndexChange={setOpenIndex} />
     </section>
   );

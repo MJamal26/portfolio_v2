@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { profile } from '@/config';
@@ -15,6 +15,19 @@ const DESKTOP = '(min-width: 1024px)';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
+ * Row curtain: a lime fill wipes in from the edge the pointer entered by and leaves
+ * through the edge it exits by. Pure transform; the text colours flip with :hover.
+ */
+function wipeRow(event: MouseEvent<HTMLLIElement>, entering: boolean) {
+  const row = event.currentTarget;
+  const curtain = row.querySelector<HTMLElement>('[data-row-curtain]');
+  if (!curtain) return;
+  const r = row.getBoundingClientRect();
+  curtain.style.transformOrigin = event.clientY < r.top + r.height / 2 ? 'top' : 'bottom';
+  curtain.style.transform = entering ? 'scaleY(1)' : 'scaleY(0)';
+}
+
+/**
  * /projects: every project, filterable by platform. Desktop shows numbered rows
  * with a cursor-tracked preview; smaller screens show cards with the preview
  * inline. Any project opens the shared case-study sheet.
@@ -23,7 +36,7 @@ export function AllProjectsPage() {
   const pageRef = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState<ProjectFilter>('all');
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const [hovered, setHovered] = useState<Project | null>(null);
+  const [hovered, setHovered] = useState<{ project: Project; order: number } | null>(null);
   const desktop = useMediaQuery(DESKTOP);
   const { canHover, reducedMotion } = useSafeMotion();
   useReveal(pageRef);
@@ -65,7 +78,7 @@ export function AllProjectsPage() {
           <div className="mt-10">
             <div
               aria-hidden="true"
-              className="grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] gap-6 pb-3 font-mono text-xs text-paper/50"
+              className="grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] gap-6 px-3 pb-3 font-mono text-xs text-paper/50"
             >
               <span>#</span>
               <span>Project</span>
@@ -73,28 +86,55 @@ export function AllProjectsPage() {
               <span>Year</span>
               <span>Stack</span>
             </div>
-            <ol key={filter} className="border-t border-paper/10" onMouseLeave={() => setHovered(null)}>
+            {/* With a mouse, the titles of the rows that are not hovered step back. Only the large titles dim, so every row keeps AA contrast. */}
+            <ol
+              key={filter}
+              className="border-t border-paper/10 [@media(hover:hover)]:[&:has(>li:hover)>li:not(:hover)_h2]:opacity-50"
+              onMouseLeave={() => setHovered(null)}
+            >
               {list.map((project, i) => (
                 <li
                   key={project.id}
-                  onMouseEnter={() => setHovered(project)}
-                  className="group relative grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] items-center gap-6 border-b border-paper/10 py-7 transition-colors duration-300 animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both has-[:focus-visible]:bg-paper/[0.04] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-signal [@media(hover:hover)]:hover:bg-paper/[0.03]"
+                  onMouseEnter={(event) => {
+                    // Touch taps also fire mouseenter; the colour flip is hover-only, so the curtain is too.
+                    if (canHover) wipeRow(event, true);
+                    setHovered({ project, order: i });
+                  }}
+                  onMouseLeave={(event) => canHover && wipeRow(event, false)}
+                  className="group relative isolate grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] items-center gap-6 border-b border-paper/10 px-3 py-7 transition-colors duration-300 animate-in fade-in-0 slide-in-from-bottom-2 fill-mode-both has-[:focus-visible]:bg-forest-mid has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-signal"
                   style={{ animationDelay: `${i * 50}ms` }}
                 >
-                  <span className="font-mono text-sm text-signal tabular-nums">[{project.index}]</span>
-                  <div className="min-w-0 transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-2">
-                    <h2 className="text-[clamp(1.5rem,2.4vw,2.25rem)] font-bold leading-[1.05] tracking-[-0.03em]">{project.title}</h2>
-                    {isTeamProject(project) && <p className="mt-1 font-mono text-xs text-paper/55">Team project</p>}
+                  <span
+                    data-row-curtain
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 bg-signal transition-transform duration-500 [transition-timing-function:cubic-bezier(0.65,0.05,0,1)] [transform:scaleY(0)]"
+                  />
+                  <span className="justify-self-start rounded-full px-1.5 py-0.5 font-mono text-sm text-signal tabular-nums transition-colors duration-300 [@media(hover:hover)]:group-hover:bg-forest-dark">
+                    [{project.index}]
+                  </span>
+                  <div className="min-w-0 [transition:transform_500ms_cubic-bezier(0.65,0.05,0,1),color_250ms_ease-out_100ms] [@media(hover:hover)]:group-hover:translate-x-[14px] [@media(hover:hover)]:group-hover:text-forest-dark">
+                    <h2 className="text-[clamp(1.5rem,2.4vw,2.25rem)] font-bold leading-[1.05] tracking-[-0.03em] transition-opacity duration-300">{project.title}</h2>
+                    {isTeamProject(project) && (
+                      <p className="mt-1 font-mono text-xs text-paper/55 transition-colors duration-300 [@media(hover:hover)]:group-hover:text-forest-dark/75">
+                        Team project
+                      </p>
+                    )}
                   </div>
-                  <span className="text-[15px] text-paper/70">{categoryLabel(project.category)}</span>
-                  <span className="text-[15px] text-paper/70 tabular-nums">{project.year ?? <span aria-hidden="true">—</span>}</span>
-                  <span className="font-mono text-xs text-paper/60">{project.tech.join(' · ')}</span>
+                  <span className="text-[15px] text-paper/70 transition-colors duration-300 [@media(hover:hover)]:group-hover:text-forest-dark/80">
+                    {categoryLabel(project.category)}
+                  </span>
+                  <span className="text-[15px] text-paper/70 tabular-nums transition-colors duration-300 [@media(hover:hover)]:group-hover:text-forest-dark/80">
+                    {project.year ?? <span aria-hidden="true">—</span>}
+                  </span>
+                  <span className="font-mono text-xs text-paper/60 transition-colors duration-300 [@media(hover:hover)]:group-hover:text-forest-dark/75">
+                    {project.tech.join(' · ')}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setOpenIndex(i)}
                     aria-haspopup="dialog"
                     aria-label={`Open case study: ${project.title}`}
-                    className="grid h-11 w-11 place-items-center rounded-full border border-paper/15 transition-colors duration-200 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-hover:border-paper/40 group-hover:bg-paper group-hover:text-forest-dark"
+                    className="grid h-11 w-11 place-items-center rounded-full border border-paper/15 transition-colors duration-300 after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-focus-visible:border-signal [@media(hover:hover)]:group-hover:border-forest-dark [@media(hover:hover)]:group-hover:bg-forest-dark [@media(hover:hover)]:group-hover:text-signal"
                   >
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -139,7 +179,9 @@ export function AllProjectsPage() {
         </section>
       </div>
 
-      {desktop && canHover && !reducedMotion && <FloatingPreview project={openIndex === null ? hovered : null} />}
+      {desktop && canHover && !reducedMotion && (
+        <FloatingPreview project={openIndex === null ? (hovered?.project ?? null) : null} order={hovered?.order ?? 0} />
+      )}
       <LazyCaseStudySheet projects={list} index={openIndex} onIndexChange={setOpenIndex} />
     </main>
   );

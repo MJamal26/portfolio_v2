@@ -18,7 +18,8 @@ const SECTION_IDS = LINKS.map((link) => link.href.replace('#', ''));
 
 /**
  * Light or dark, depending on the section currently under the nav. Sections opt in
- * with `data-surface="light"`; everything else counts as dark.
+ * with `data-surface="light"`, and the nearest `data-surface` wins, so a dark panel
+ * nested in a light section reads as dark. Everything else counts as dark.
  */
 function useToneUnderNav(navRef: RefObject<HTMLElement | null>, pathname: string): Tone {
   const [tone, setTone] = useState<Tone>('dark');
@@ -30,7 +31,8 @@ function useToneUnderNav(navRef: RefObject<HTMLElement | null>, pathname: string
     const under = document
       .elementsFromPoint(window.innerWidth / 2, rect.top + rect.height / 2)
       .find((el) => !nav.contains(el));
-    const next: Tone = under?.closest('[data-surface="light"]') ? 'light' : 'dark';
+    const surface = under?.closest('[data-surface]')?.getAttribute('data-surface');
+    const next: Tone = surface === 'light' ? 'light' : 'dark';
     setTone((current) => (current === next ? current : next));
   }, [navRef]);
 

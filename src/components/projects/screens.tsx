@@ -3,8 +3,16 @@
  * screenshots, no generated images), so every label is spelled right and the
  * mockup scales with its frame: sizes are `em` off a `cqw` root.
  * Numbers on these screens are sample UI states, not claims.
+ *
+ * `.preview-anim` elements carry a small loop in `--preview-anim` that plays only
+ * while the card is hovered or marked active (see index.css). Their base style is
+ * the resting frame.
  */
+import type { CSSProperties } from 'react';
 import { Cloud, MapPin, Search, ShoppingBag, Sun } from 'lucide-react';
+
+/** Inline loop for one element, e.g. when the delay depends on its index. */
+const loop = (animation: string) => ({ '--preview-anim': animation }) as CSSProperties;
 
 function StatusBar({ dark = false }: { dark?: boolean }) {
   return (
@@ -53,10 +61,23 @@ export function SelfSyncScreen() {
           <div className="absolute right-[20%] top-[30%] h-[26%] w-[26%] rounded-full bg-signal-deep" />
           <div className="absolute bottom-[20%] left-[34%] h-[24%] w-[34%] rounded-full bg-[#d9a441]" />
         </div>
-        {['left-[8%] top-[10%] border-l-2 border-t-2', 'right-[8%] top-[10%] border-r-2 border-t-2', 'bottom-[10%] left-[8%] border-b-2 border-l-2', 'bottom-[10%] right-[8%] border-b-2 border-r-2'].map((corner) => (
-          <span key={corner} className={`absolute h-[14%] w-[11%] rounded-[0.2em] border-signal ${corner}`} />
+        {[
+          { at: 'left-[8%] top-[10%] border-l-2 border-t-2', dx: 1, dy: 1 },
+          { at: 'right-[8%] top-[10%] border-r-2 border-t-2', dx: -1, dy: 1 },
+          { at: 'bottom-[10%] left-[8%] border-b-2 border-l-2', dx: 1, dy: -1 },
+          { at: 'bottom-[10%] right-[8%] border-b-2 border-r-2', dx: -1, dy: -1 },
+        ].map(({ at, dx, dy }) => (
+          <span
+            key={at}
+            className={`preview-anim absolute h-[14%] w-[11%] rounded-[0.2em] border-signal [--preview-anim:corner-breathe_2.4s_ease-in-out_infinite] ${at}`}
+            style={{ '--dx': dx, '--dy': dy } as CSSProperties}
+          />
         ))}
-        <span className="absolute bottom-[6%] rounded-full bg-paper/15 px-[0.7em] py-[0.25em] text-[0.62em] font-semibold text-paper">
+        <span className="preview-anim absolute inset-x-[8%] top-[10%] h-[80%] opacity-0 [--preview-anim:scan-sweep_3.2s_ease-in-out_infinite]">
+          <span className="absolute inset-x-0 top-0 h-[2px] rounded-full bg-signal shadow-[0_0_0.6em_0.12em_rgba(200,245,59,0.55)]" />
+        </span>
+        <span className="absolute bottom-[6%] flex items-center gap-[0.4em] rounded-full bg-paper/15 px-[0.7em] py-[0.25em] text-[0.62em] font-semibold text-paper">
+          <span className="preview-anim h-[0.55em] w-[0.55em] rounded-full bg-signal [--preview-anim:soft-blink_1.1s_ease-in-out_infinite]" />
           Vision AI
         </span>
       </div>
@@ -66,14 +87,17 @@ export function SelfSyncScreen() {
           <span className="text-[1.15em] font-extrabold tabular-nums">540 kcal</span>
         </div>
         <div className="mt-[0.7em] space-y-[0.5em]">
-          {macros.map((m) => (
+          {macros.map((m, i) => (
             <div key={m.label} className="text-[0.66em]">
               <div className="flex justify-between text-ink/65">
                 <span>{m.label}</span>
                 <span className="tabular-nums">{m.value}</span>
               </div>
               <div className="mt-[0.3em] h-[0.45em] rounded-full bg-ink/10">
-                <div className={`h-full rounded-full ${m.color}`} style={{ width: m.fill }} />
+                <div
+                  className={`preview-anim h-full origin-left rounded-full ${m.color}`}
+                  style={{ width: m.fill, ...loop(`bar-grow 3.2s cubic-bezier(0.65, 0.05, 0, 1) ${i * 0.15}s infinite`) }}
+                />
               </div>
             </div>
           ))}
@@ -83,6 +107,8 @@ export function SelfSyncScreen() {
     </div>
   );
 }
+
+const ROUTE = 'M20 96 C26 84 33 80 36 70 C39 58 50 56 62 50 C70 46 70 34 78 24';
 
 /** Safe Commute: a route on the map with the trip card. */
 export function SafeCommuteScreen() {
@@ -101,8 +127,27 @@ export function SafeCommuteScreen() {
           <rect x="40" y="26" width="18" height="16" rx="2" fill="#d3dccb" />
           <rect x="8" y="60" width="16" height="12" rx="2" fill="#d3dccb" />
           <rect x="76" y="66" width="16" height="18" rx="2" fill="#d3dccb" />
-          <path d="M20 96 C26 84 33 80 36 70 C39 58 50 56 62 50 C70 46 70 34 78 24" stroke="#1f6e52" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path d={ROUTE} stroke="#1f6e52" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <path
+            d={ROUTE}
+            pathLength={1}
+            stroke="#c8f53b"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeDasharray="0.14 0.86"
+            fill="none"
+            className="preview-anim opacity-0 [--preview-anim:route-pulse_2.2s_linear_infinite]"
+          />
           <circle cx="20" cy="96" r="3.2" fill="#f4f4ed" stroke="#1f6e52" strokeWidth="2" />
+          <circle
+            cx="50"
+            cy="55"
+            r="4.5"
+            fill="none"
+            stroke="#1f6e52"
+            strokeWidth="1.2"
+            className="preview-anim opacity-0 [transform-box:fill-box] [transform-origin:center] [--preview-anim:radar-ping_1.8s_cubic-bezier(0.22,1,0.36,1)_infinite]"
+          />
           <circle cx="50" cy="55" r="4.5" fill="#1f6e52" />
           <circle cx="50" cy="55" r="1.8" fill="#f4f4ed" />
         </svg>
@@ -116,7 +161,7 @@ export function SafeCommuteScreen() {
           <span className="text-[0.95em] font-bold tabular-nums text-signal-deep">12 min</span>
         </div>
         <div className="mt-[0.7em] h-[0.4em] rounded-full bg-ink/10">
-          <div className="h-full w-[58%] rounded-full bg-signal-deep" />
+          <div className="preview-anim h-full w-[58%] origin-left rounded-full bg-signal-deep [--preview-anim:eta-advance_2.6s_ease-in-out_infinite_alternate]" />
         </div>
         <div className="mt-[0.9em] flex gap-[0.6em] text-[0.68em]">
           <span className="flex-1 rounded-[0.8em] bg-paper-raised px-[0.8em] py-[0.6em]">
@@ -154,13 +199,23 @@ export function WeatherScreen() {
         <p className="mt-[0.3em] text-[0.95em] font-semibold">Partly cloudy</p>
         <p className="text-[0.75em] text-paper/65 tabular-nums">H 33° · L 26°</p>
         <span className="absolute right-[1.2em] top-[0.6em] h-[3.2em] w-[3.2em]">
-          <Sun className="absolute right-0 top-0 h-[2.4em] w-[2.4em] text-[#f2c14e]" strokeWidth={1.75} />
-          <Cloud className="absolute bottom-0 left-0 h-[2.2em] w-[2.2em] fill-paper text-paper" strokeWidth={1.5} />
+          <Sun
+            className="preview-anim absolute right-0 top-0 h-[2.4em] w-[2.4em] text-[#f2c14e] [--preview-anim:spin-slow_14s_linear_infinite]"
+            strokeWidth={1.75}
+          />
+          <Cloud
+            className="preview-anim absolute bottom-0 left-0 h-[2.2em] w-[2.2em] fill-paper text-paper [--preview-anim:cloud-glide_3.6s_ease-in-out_infinite]"
+            strokeWidth={1.5}
+          />
         </span>
       </div>
       <div className="mx-[1.4em] mt-[1.4em] grid grid-cols-5 rounded-[1em] bg-paper/10 px-[0.4em] py-[0.8em] text-center text-[0.68em]">
         {hours.map(([time, temp], i) => (
-          <span key={time} className="flex flex-col items-center gap-[0.45em]">
+          <span
+            key={time}
+            className="preview-anim flex flex-col items-center gap-[0.45em]"
+            style={loop(`hour-ripple 2.4s ease-in-out ${i * 0.12}s infinite`)}
+          >
             <span className="text-paper/65">{time}</span>
             {i < 3 ? <Sun className="h-[1.3em] w-[1.3em] text-[#f2c14e]" strokeWidth={2} /> : <Cloud className="h-[1.3em] w-[1.3em] text-paper/80" strokeWidth={2} />}
             <span className="font-bold tabular-nums">{temp}</span>
@@ -183,11 +238,12 @@ export function StorefrontScreen() {
         <span className="text-[1.15em] font-extrabold tracking-[-0.03em]">Storefront</span>
         <span className="flex flex-1 items-center gap-[0.5em] rounded-full bg-paper-raised px-[0.9em] py-[0.45em] text-ink/50">
           <Search className="h-[1em] w-[1em]" strokeWidth={2} />
+          <span className="preview-anim -mr-[0.3em] h-[1.1em] w-px bg-ink/70 opacity-0 [--preview-anim:caret-blink_1s_linear_infinite]" />
           Search products
         </span>
         <span className="relative">
           <ShoppingBag className="h-[1.5em] w-[1.5em]" strokeWidth={1.75} />
-          <span className="absolute -right-[0.5em] -top-[0.4em] grid h-[1.2em] w-[1.2em] place-items-center rounded-full bg-signal-deep text-[0.7em] font-bold text-paper">
+          <span className="preview-anim absolute -right-[0.5em] -top-[0.4em] grid h-[1.2em] w-[1.2em] place-items-center rounded-full bg-signal-deep text-[0.7em] font-bold text-paper [--preview-anim:badge-pop_2.4s_ease-out_infinite]">
             2
           </span>
         </span>
@@ -206,8 +262,12 @@ export function StorefrontScreen() {
           </span>
         </div>
         <div className="grid flex-1 grid-cols-3 gap-[1em]">
-          {tiles.map((tile) => (
-            <div key={tile} className="flex flex-col gap-[0.45em]">
+          {tiles.map((tile, i) => (
+            <div
+              key={tile}
+              className="preview-anim flex flex-col gap-[0.45em]"
+              style={loop(`tile-lift 2.4s ease-in-out ${i * 0.12}s infinite`)}
+            >
               <div className={`flex-1 rounded-[0.7em] ${tile}`} />
               <span className="h-[0.55em] w-[75%] rounded-full bg-ink/20" />
               <span className="h-[0.55em] w-[35%] rounded-full bg-ink/40" />
@@ -218,9 +278,15 @@ export function StorefrontScreen() {
       <div className="absolute bottom-[4%] right-[3%] flex items-center gap-[0.8em] rounded-full bg-ink px-[1.1em] py-[0.6em] text-[0.9em] text-paper shadow-lg">
         <span className="font-semibold">Checkout</span>
         <span className="flex gap-[0.3em]">
-          {[true, true, false].map((done, i) => (
-            <span key={i} className={`h-[0.5em] w-[1.6em] rounded-full ${done ? 'bg-signal' : 'bg-paper/30'}`} />
-          ))}
+          {[true, true, false].map((done, i) =>
+            done ? (
+              <span key={i} className="h-[0.5em] w-[1.6em] rounded-full bg-signal" />
+            ) : (
+              <span key={i} className="relative h-[0.5em] w-[1.6em] overflow-hidden rounded-full bg-paper/30">
+                <span className="preview-anim absolute inset-0 origin-left scale-x-0 rounded-full bg-signal [--preview-anim:step-fill_2.4s_cubic-bezier(0.65,0.05,0,1)_infinite]" />
+              </span>
+            ),
+          )}
         </span>
         <span className="text-paper/70">Step 2 of 3</span>
       </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInView } from 'motion/react';
 import { stackLinks, stackTiers, tech, type TechId } from '@/data/stack';
 import { useSafeMotion } from '@/hooks/useSafeMotion';
@@ -15,15 +15,47 @@ interface Beam {
  * paths are measured from the real node positions, so they follow either layout.
  * A light pulse travels each beam while the diagram is on screen; under reduced
  * motion the beams are static lines.
+ *
+ * Every node is a toggle button: hovering, focusing or pressing one traces the
+ * path through it (what it calls and what calls it), brightening those beams
+ * and dimming the rest. The trace is also announced as text.
  */
+function tracePath(start: TechId) {
+  const links = new Set<string>();
+  const nodes = new Set<TechId>([start]);
+  // Walk downstream (from → to) and upstream (to → from) separately, so the trace is
+  // the request path through this node rather than everything connected to it.
+  for (const forward of [true, false]) {
+    const queue = [start];
+    while (queue.length) {
+      const id = queue.shift()!;
+      for (const [from, to] of stackLinks) {
+        const [here, next] = forward ? [from, to] : [to, from];
+        if (here !== id || links.has(`${from}-${to}`)) continue;
+        links.add(`${from}-${to}`);
+        nodes.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return { links, nodes };
+}
+
 export function StackDiagram({ className }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tierRefs = useRef<(HTMLDivElement | null)[]>([]);
   const nodeRefs = useRef(new Map<TechId, HTMLElement>());
   const [beams, setBeams] = useState<Beam[]>([]);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const { reducedMotion } = useSafeMotion();
+  const { reducedMotion, canHover } = useSafeMotion();
   const inView = useInView(containerRef);
+  const [hovered, setHovered] = useState<TechId | null>(null);
+  const [pinned, setPinned] = useState<TechId | null>(null);
+  const active = hovered ?? pinned;
+  const trace = useMemo(() => (active ? tracePath(active) : null), [active]);
+  const traceText = active && trace
+    ? `${tech[active].name} connects to ${[...trace.nodes].filter((id) => id !== active).map((id) => tech[id].name).join(', ')}.`
+    : '';
 
   useEffect(() => {
     const container = containerRef.current;
@@ -73,7 +105,7 @@ export function StackDiagram({ className }: { className?: string }) {
   }, []);
 
   return (
-    <div ref={containerRef} className={cn('relative', className)}>
+    <div ref={containerRef} className={cn('relative', className)} onMouseLeave={() => setHovered(null)}>
       <svg
         aria-hidden="true"
         width={size.width}
@@ -82,29 +114,39 @@ export function StackDiagram({ className }: { className?: string }) {
         fill="none"
         className="pointer-events-none absolute inset-0 overflow-visible"
       >
-        {beams.map((beam, i) => (
-          <g key={beam.key}>
-            <path d={beam.d} stroke="currentColor" strokeOpacity={0.16} strokeWidth={1.5} />
-            {!reducedMotion && (
+        {beams.map((beam, i) => {
+          const lit = trace?.links.has(beam.key) ?? false;
+          const faded = trace !== null && !lit;
+          return (
+            <g key={beam.key} className="transition-opacity duration-300" opacity={faded ? 0.35 : 1}>
               <path
                 d={beam.d}
-                pathLength={1}
-                className="beam-pulse"
-                stroke="var(--accent-on-surface)"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeDasharray="0.14 0.86"
-                style={{
-                  animationDelay: `${-i * 0.37}s`,
-                  animationPlayState: inView ? 'running' : 'paused',
-                }}
+                stroke={lit ? 'var(--accent-on-surface)' : 'currentColor'}
+                strokeOpacity={lit ? 0.65 : 0.16}
+                strokeWidth={lit ? 2.2 : 1.5}
               />
-            )}
-          </g>
-        ))}
+              {!reducedMotion && !faded && (
+                <path
+                  d={beam.d}
+                  pathLength={1}
+                  className="beam-pulse"
+                  stroke="var(--accent-on-surface)"
+                  strokeWidth={lit ? 2.6 : 2}
+                  strokeLinecap="round"
+                  strokeDasharray="0.14 0.86"
+                  style={{
+                    animationDelay: `${-i * 0.37}s`,
+                    animationDuration: lit ? '1.3s' : undefined,
+                    animationPlayState: inView ? 'running' : 'paused',
+                  }}
+                />
+              )}
+            </g>
+          );
+        })}
       </svg>
 
-      <div className="relative grid gap-y-12 sm:grid-cols-3 sm:gap-x-12 sm:gap-y-0">
+      <div className="relative grid gap-y-12 sm:grid-cols-3 sm:gap-x-12 sm:gap-y-0 lg:gap-x-16">
         {stackTiers.map((tier, t) => (
           <div
             key={tier.id}
@@ -117,24 +159,63 @@ export function StackDiagram({ className }: { className?: string }) {
             <p className="rounded-full bg-paper-raised px-2.5 py-0.5 font-mono text-xs text-ink/65">
               <span className="text-[var(--accent-on-surface)]">[{String.fromCharCode(65 + t)}]</span> {tier.label}
             </p>
-            <ul className="flex flex-wrap justify-center gap-2 sm:flex-col sm:items-stretch sm:gap-3">
-              {tier.items.map((id) => (
-                <li
-                  key={id}
-                  ref={(el) => {
-                    if (el) nodeRefs.current.set(id, el);
-                    else nodeRefs.current.delete(id);
-                  }}
-                  className="flex items-center gap-2 rounded-xl border border-ink/10 bg-paper px-3 py-2 text-sm font-medium text-ink shadow-[0_1px_2px_rgba(17,23,20,0.06)]"
-                >
-                  <img src={tech[id].icon} alt="" width={20} height={20} loading="lazy" decoding="async" className="h-5 w-5" />
-                  {tech[id].name}
-                </li>
-              ))}
+            <ul className="flex flex-wrap justify-center gap-2 sm:flex-col sm:items-stretch sm:gap-3 lg:gap-4">
+              {tier.items.map((id) => {
+                const onPath = trace?.nodes.has(id) ?? false;
+                return (
+                  <li
+                    key={id}
+                    ref={(el) => {
+                      if (el) nodeRefs.current.set(id, el);
+                      else nodeRefs.current.delete(id);
+                    }}
+                    className="flex"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={pinned === id}
+                      onClick={() => setPinned((current) => (current === id ? null : id))}
+                      onMouseEnter={() => canHover && setHovered(id)}
+                      onFocus={() => setHovered(id)}
+                      onBlur={() => setHovered(null)}
+                      className={cn(
+                        'flex min-h-11 w-full items-center gap-2 rounded-xl border bg-paper px-3 py-2 text-sm font-medium text-ink lg:min-h-12 lg:px-4 lg:text-[15px] shadow-[0_1px_2px_rgba(17,23,20,0.06)] transition-colors duration-300',
+                        active === id ? 'border-signal-deep' : 'border-ink/10',
+                        pinned === id && 'bg-signal-deep/[0.06]',
+                        // Off the traced path the node steps back, but its label keeps AA contrast (about 5:1).
+                        trace && !onPath && 'border-ink/5 text-ink/65 shadow-none',
+                      )}
+                    >
+                      <img
+                        src={tech[id].icon}
+                        alt=""
+                        width={20}
+                        height={20}
+                        loading="lazy"
+                        decoding="async"
+                        className={cn('h-5 w-5 transition-[opacity,filter] duration-300', trace && !onPath && 'opacity-35 grayscale')}
+                      />
+                      {tech[id].name}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ))}
       </div>
+      {/* Visible trace readout; screen readers get the same through the status below. */}
+      <p aria-hidden="true" className="mt-8 min-h-5 text-center font-mono text-xs text-signal-deep">
+        {active && trace
+          ? `${tech[active].name} → ${[...trace.nodes].filter((id) => id !== active).map((id) => tech[id].name).join(' · ')}`
+          : ''}
+      </p>
+      <p className="mt-1 text-center font-mono text-xs text-ink/60">
+        {canHover ? 'Hover or tap a node to trace' : 'Tap a node to trace'}
+      </p>
+      <p className="sr-only" role="status" aria-live="polite">
+        {traceText}
+      </p>
     </div>
   );
 }

@@ -24,19 +24,31 @@ const PREVIEWS: Record<string, PreviewEntry> = {
   'weather-now': { Screen: WeatherScreen, label: 'Illustration of the Weather Now forecast for the current location' },
 };
 
+interface ProjectPreviewProps {
+  project: Project;
+  /** Plays the screen's idle loops without a hover (in view on touch, the floating preview). */
+  active?: boolean;
+  className?: string;
+}
+
 /** The project's illustrative screen inside the right device frame. */
-export function ProjectPreview({ project, className }: { project: Project; className?: string }) {
+export function ProjectPreview({ project, active = false, className }: ProjectPreviewProps) {
   const entry = PREVIEWS[project.id];
   if (!entry) return null;
   const { Screen, label, address } = entry;
 
-  return project.deviceType === 'browser' ? (
-    <BrowserFrame label={label} address={address ?? ''} className={className}>
-      <Screen />
-    </BrowserFrame>
-  ) : (
-    <PhoneFrame label={label} className={cn('w-full', className)}>
-      <Screen />
-    </PhoneFrame>
+  // display: contents, so the wrapper only scopes `data-preview-active` and leaves layout alone.
+  return (
+    <div className="contents" data-preview-active={active ? 'true' : undefined}>
+      {project.deviceType === 'browser' ? (
+        <BrowserFrame label={label} address={address ?? ''} className={className}>
+          <Screen />
+        </BrowserFrame>
+      ) : (
+        <PhoneFrame label={label} className={cn('w-full', className)}>
+          <Screen />
+        </PhoneFrame>
+      )}
+    </div>
   );
 }
