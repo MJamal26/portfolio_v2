@@ -179,20 +179,6 @@
   }
 }
 
-/* Contact stage: a lime trail runs once round the panel outline (path uses pathLength="1",
-   and the dash pattern repeats every 1, so the loop is seamless). */
-.border-trail {
-  animation: border-trail 9s linear infinite;
-}
-
-@keyframes border-trail {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
 
 /* Project mock screens: small idle loops. Each animated element names its loop in
    --preview-anim; it only plays while its card is hovered (fine pointers) or marked

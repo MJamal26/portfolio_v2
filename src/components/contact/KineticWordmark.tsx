@@ -10,7 +10,7 @@ interface KineticWordmarkProps {
 }
 
 /**
- * Giant decorative name at the very bottom of the page. Its letters rise out of a mask
+ * Giant decorative name at the very bottom of the page, as a faint ghost watermark. Its letters rise out of a mask
  * as the last stretch of the page scrolls in (scrubbed, so scrolling back lowers them),
  * and each letter lifts on hover. Decorative only: hidden from assistive tech.
  * With reduced motion it is simply there.
@@ -51,7 +51,7 @@ export function KineticWordmark({ text, zoneRef, className }: KineticWordmarkPro
       ref={ref}
       aria-hidden="true"
       className={cn(
-        'flex select-none justify-center overflow-hidden whitespace-nowrap supports-[overflow:clip]:overflow-clip px-4 pt-[0.12em] text-[clamp(2rem,10.2vw,10.5rem)] font-extrabold uppercase leading-[0.8] tracking-[-0.05em] text-ink',
+        'flex select-none justify-center overflow-hidden whitespace-nowrap supports-[overflow:clip]:overflow-clip px-4 pt-[0.12em] text-[clamp(2rem,10.2vw,10.5rem)] font-extrabold uppercase leading-[0.8] tracking-[-0.05em] text-ink/[0.08]',
         className,
       )}
     >
@@ -60,7 +60,7 @@ export function KineticWordmark({ text, zoneRef, className }: KineticWordmarkPro
           <span key={i} className="w-[0.28em]" />
         ) : (
           <span key={i} data-wordmark-char className="inline-block">
-            <span className="inline-block transition-[transform,color] duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] [@media(hover:hover)]:hover:text-signal-deep motion-safe:[@media(hover:hover)]:hover:-translate-y-[0.07em]">
+            <span className="inline-block transition-[transform,color] duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] [@media(hover:hover)]:hover:text-signal-deep/40 motion-safe:[@media(hover:hover)]:hover:-translate-y-[0.07em]">
               {char}
             </span>
           </span>

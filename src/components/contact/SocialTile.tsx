@@ -35,18 +35,18 @@ export function SocialTile({ link }: { link: SocialLink }) {
       ref={ref}
       href={link.href}
       {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
-      className="group relative flex min-h-[72px] items-center gap-4 overflow-hidden rounded-2xl border border-paper/10 bg-paper/[0.03] py-3 pl-4 pr-3 transition-colors duration-300 hover:border-paper/25 hover:bg-paper/[0.05] focus-visible:border-paper/25 sm:pl-5"
+      className="group relative flex min-h-[72px] items-center gap-4 overflow-hidden rounded-2xl border border-ink/[0.12] bg-paper-raised py-3 pl-4 pr-3 text-ink transition-colors duration-300 hover:border-signal-deep/45 focus-visible:border-signal-deep/45 sm:pl-5"
     >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-100"
         style={{
-          background: 'radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(200,245,59,0.1), transparent 65%)',
+          background: 'radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(31,110,82,0.12), transparent 65%)',
         }}
       />
       <span
         aria-hidden="true"
-        className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-paper/10 text-paper/75 transition-colors duration-300 group-hover:text-signal group-focus-visible:text-signal min-[380px]:grid"
+        className="relative hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-ink/10 bg-paper text-ink/70 transition-colors duration-300 group-hover:text-signal-deep group-focus-visible:text-signal-deep min-[380px]:grid"
       >
         <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
       </span>
@@ -54,12 +54,12 @@ export function SocialTile({ link }: { link: SocialLink }) {
         <span className="slot-roll text-[17px] font-semibold">
           <span>{link.label}</span>
         </span>
-        <span className="truncate font-mono text-xs text-paper/65">{handleFor(link)}</span>
+        <span className="truncate font-mono text-xs text-ink/65">{handleFor(link)}</span>
       </span>
       <span
         data-magnetic
         aria-hidden="true"
-        className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-paper/15 text-paper transition-colors duration-300 group-focus-visible:border-signal group-focus-visible:bg-signal group-focus-visible:text-forest-dark [@media(hover:hover)]:group-hover:border-signal [@media(hover:hover)]:group-hover:bg-signal [@media(hover:hover)]:group-hover:text-forest-dark"
+        className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full border border-ink/15 text-ink transition-colors duration-300 group-focus-visible:border-forest-dark group-focus-visible:bg-forest-dark group-focus-visible:text-signal [@media(hover:hover)]:group-hover:border-forest-dark [@media(hover:hover)]:group-hover:bg-forest-dark [@media(hover:hover)]:group-hover:text-signal"
       >
         <ArrowUpRight
           className={`${ARROW} group-focus-visible:-translate-y-6 group-focus-visible:translate-x-6 [@media(hover:hover)]:group-hover:-translate-y-6 [@media(hover:hover)]:group-hover:translate-x-6`}

@@ -122,8 +122,8 @@ export function StackDiagram({ className }: { className?: string }) {
               <path
                 d={beam.d}
                 stroke={lit ? 'var(--accent-on-surface)' : 'currentColor'}
-                strokeOpacity={lit ? 0.65 : 0.16}
-                strokeWidth={lit ? 2.2 : 1.5}
+                strokeOpacity={lit ? 0.7 : 0.22}
+                strokeWidth={lit ? 2.5 : 1.5}
               />
               {!reducedMotion && !faded && (
                 <path
@@ -131,7 +131,7 @@ export function StackDiagram({ className }: { className?: string }) {
                   pathLength={1}
                   className="beam-pulse"
                   stroke="var(--accent-on-surface)"
-                  strokeWidth={lit ? 2.6 : 2}
+                  strokeWidth={lit ? 3 : 2}
                   strokeLinecap="round"
                   strokeDasharray="0.14 0.86"
                   style={{

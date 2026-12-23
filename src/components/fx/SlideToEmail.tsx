@@ -23,9 +23,10 @@ interface SlideToEmailProps {
 }
 
 /**
- * "Slide to email": drag the lime thumb across the track to open the mail app.
+ * "Slide to email": drag the lime thumb across the dark track to open the mail app.
  * A tap or click on the thumb, Enter, Space or ArrowRight do the same, so the slide
- * is never required. With reduced motion it is a plain "Send email" button.
+ * is never required. The track carries its own dark surface, so it reads as a piece
+ * of hardware on paper. With reduced motion it is a plain "Send email" button.
  */
 export function SlideToEmail({ email, className }: SlideToEmailProps) {
   const { reducedMotion } = useSafeMotion();
@@ -94,23 +95,25 @@ export function SlideToEmail({ email, className }: SlideToEmailProps) {
 
   if (reducedMotion) {
     return (
-      <SquashLink href={`mailto:${email}`} icon={ArrowUpRight} tone="dark" className={className}>
+      <SquashLink href={`mailto:${email}`} icon={ArrowUpRight} tone="light" className={className}>
         Send email
       </SquashLink>
     );
   }
 
   return (
+    // The track is its own dark surface: the focus ring and accents switch to lime on it.
     <div
       ref={trackRef}
+      data-surface="dark"
       className={cn(
-        'relative h-14 w-full max-w-[320px] select-none overflow-hidden rounded-full border border-paper/15 bg-paper/[0.04]',
+        'relative h-14 w-full max-w-[320px] select-none overflow-hidden rounded-full border border-forest-dark bg-forest-dark shadow-[0_12px_28px_-14px_rgba(13,19,16,0.55)]',
         className,
       )}
     >
       <motion.span
         aria-hidden="true"
-        className="absolute inset-0 rounded-full bg-gradient-to-r from-signal/[0.06] to-signal/30"
+        className="absolute inset-0 rounded-full bg-gradient-to-r from-signal/[0.08] to-signal/35"
         style={{ x: fillX }}
       />
       <motion.span
