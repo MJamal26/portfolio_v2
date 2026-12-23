@@ -5,13 +5,13 @@ const CHAMFER = '[clip-path:polygon(0_0,calc(100%-14px)_0,100%_14px,100%_100%,14
 
 interface HeroTelemetryCardProps {
   items: { label: string; detail: string }[];
-  /** The X-ray toggle; only passed while the hero canvas is running. */
-  xray?: { on: boolean; toggle: () => void };
+  /** The alter-ego toggle; passed wherever the hero canvas may run. */
+  alter?: { on: boolean; toggle: () => void };
   className?: string;
 }
 
-/** Recent work as a small notched readout, plus the X-ray scan toggle for the portrait. */
-export function HeroTelemetryCard({ items, xray, className }: HeroTelemetryCardProps) {
+/** Recent work as a small notched readout, plus the alter-ego toggle for the portrait. */
+export function HeroTelemetryCard({ items, alter, className }: HeroTelemetryCardProps) {
   return (
     <div className={cn('bg-paper/15 p-px', CHAMFER, className)}>
       <div className={cn('bg-forest-mid px-4 pb-2 pt-3.5', CHAMFER)}>
@@ -30,19 +30,19 @@ export function HeroTelemetryCard({ items, xray, className }: HeroTelemetryCardP
             </li>
           ))}
         </ul>
-        {xray && (
+        {alter && (
           <button
             type="button"
-            aria-pressed={xray.on}
-            onClick={xray.toggle}
+            aria-pressed={alter.on}
+            onClick={alter.toggle}
             className="flex min-h-[44px] w-full items-center justify-between gap-3 border-t border-paper/10 font-mono text-xs uppercase tracking-[0.16em] text-paper/80 transition-colors duration-200 hover:text-signal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-signal aria-pressed:text-signal"
           >
             <span>
-              <span aria-hidden="true">[ </span>X-ray scan<span aria-hidden="true"> ]</span>
+              <span aria-hidden="true">[ </span>Alter ego<span aria-hidden="true"> ]</span>
             </span>
             <span
               aria-hidden="true"
-              className={cn('h-2 w-2 rounded-full transition-colors duration-200', xray.on ? 'bg-signal' : 'bg-paper/30')}
+              className={cn('h-2 w-2 rounded-full transition-colors duration-200', alter.on ? 'bg-signal' : 'bg-paper/30')}
             />
           </button>
         )}

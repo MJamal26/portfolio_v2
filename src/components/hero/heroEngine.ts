@@ -10,16 +10,21 @@
  * - Nothing runs while the canvas is offscreen or the tab is hidden.
  * - Any failure (no WebGL2, a software renderer, a shader error, a lost context) calls
  *   `onLost`, and the page keeps the plain <img> and the SVG contours.
+ * - The alternate portrait (the "alter ego" the wake and the sweep reveal) loads only
+ *   once the canvas is drawing, at idle, at the width the slot needs. Until it has
+ *   decoded, or if it fails, the reveal shows a blueprint of the main portrait instead.
  */
 import { gsap } from '@/lib/gsap';
 import { subscribePointer } from '@/lib/pointer';
 import { onIntroDone, onIntroReplay } from '@/lib/intro';
+import { whenIdle } from '@/lib/idle';
 import { ADVECT, COMPOSITE, DIVERGENCE, GRADIENT, JACOBI, VERTEX } from './heroShaders';
 
 export interface HeroEngine {
   /** Draw the portrait in the canvas (the <img> underneath can then fade out). */
   setPortrait(on: boolean): void;
-  setXray(on: boolean): void;
+  /** Sweep the alternate portrait up the figure (or back down). */
+  setAlter(on: boolean): void;
   setHalftone(on: boolean): void;
   dispose(): void;
 }
@@ -57,6 +62,10 @@ const TUNING = {
   /** Full frame rate this long after input. */
   boostMs: 1000,
 } as const;
+
+/** Widths of public/hero/hero-alt-*.webp: the same 1365×2048 framing as the main portrait. */
+const ALT_WIDTHS = [360, 480, 600, 720, 960, 1365] as const;
+const altSource = (width: number) => `/hero/hero-alt-${width}.webp`;
 
 type Point = { x: number; y: number };
 type Vec2 = [number, number];
@@ -277,6 +286,21 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
 
   /* ── Portrait texture ─────────────────────────────────────────────────── */
 
+  // Straight (not premultiplied) alpha, mipmapped, clamped: the shader blends the two
+  // portraits itself, in premultiplied space.
+  const uploadImage = (texture: WebGLTexture, image: HTMLImageElement) => {
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  };
+
   const portraitTexture = gl.createTexture();
   let portraitTexel: Vec2 = [1, 1];
   let portraitReady = false;
@@ -286,20 +310,19 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
     .decode()
     .then(() => {
       if (disposed || !portraitTexture || gl.isContextLost()) return;
-      gl.bindTexture(gl.TEXTURE_2D, portraitTexture);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, portrait);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      uploadImage(portraitTexture, portrait);
       portraitTexel = [1 / portrait.naturalWidth, 1 / portrait.naturalHeight];
       portraitReady = true;
     })
     .catch(() => fail());
+
+  // The alternate portrait starts as one transparent pixel, so its sampler is always complete.
+  const altTexture = gl.createTexture();
+  if (altTexture) {
+    gl.bindTexture(gl.TEXTURE_2D, altTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  }
 
   /* ── Size ─────────────────────────────────────────────────────────────── */
 
@@ -506,8 +529,36 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
     s.state.reverse();
   }
 
-  const u = { reveal: 0, portraitMix: 0, wave: 0, halftone: 0 };
+  const u = { reveal: 0, portraitMix: 0, wave: 0, halftone: 0, hasAlt: 0 };
   let time = 0;
+
+  let altRequested = false;
+  let cancelAltIdle = () => {};
+
+  /** Fetch the alternate portrait at the width the slot needs and upload it. Errors keep the blueprint. */
+  function loadAlt() {
+    if (altRequested || !altTexture) return;
+    const texture = altTexture;
+    altRequested = true;
+    cancelAltIdle = whenIdle(() => {
+      const need = slot.getBoundingClientRect().width * dpr;
+      const width = ALT_WIDTHS.find((w) => w >= need) ?? ALT_WIDTHS[ALT_WIDTHS.length - 1];
+      const image = new Image();
+      image.decoding = 'async';
+      image.setAttribute('fetchpriority', 'low');
+      image.src = altSource(width);
+      image
+        .decode()
+        .then(() => {
+          if (disposed || gl.isContextLost()) return;
+          uploadImage(texture, image);
+          // Crossfade, in case the blueprint is showing right now.
+          gsap.to(u, { hasAlt: 1, duration: 0.4, ease: 'power1.out' });
+          boostUntil = performance.now() + 500;
+        })
+        .catch(() => {});
+    });
+  }
 
   function composite(p: Record<ProgramName, Program>, s: Sim) {
     if (!portraitTexture) return;
@@ -516,6 +567,7 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
     activate(p.composite);
     bindTexture(0, s.state[0].texture, 'uState');
     bindTexture(1, portraitTexture, 'uPortrait');
+    if (altTexture) bindTexture(2, altTexture, 'uPortraitAlt');
     set2f('uResolution', width, height);
     set1f('uDpr', dpr);
     set1f('uTime', time);
@@ -525,6 +577,7 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
     set1f('uPortraitMix', u.portraitMix);
     set1f('uWave', u.wave);
     set1f('uHalftone', u.halftone);
+    set1f('uHasAlt', u.hasAlt);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
@@ -571,6 +624,7 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
       ready = true;
       revealTerrain();
       onReady();
+      loadAlt();
     }
   }
 
@@ -625,7 +679,7 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
       if (on) brush = { start: performance.now() + 350, duration: 900 };
       boostUntil = performance.now() + 1400;
     },
-    setXray(on) {
+    setAlter(on) {
       gsap.to(u, { wave: on ? 1 : 0, duration: 1.2, ease: 'expo.inOut', overwrite: 'auto' });
       boostUntil = performance.now() + 1300;
     },
@@ -644,12 +698,14 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
       offPointer();
       offReplay();
       cancelReveal();
+      cancelAltIdle();
       gsap.killTweensOf(u);
       if (!gl.isContextLost()) {
         disposeSim();
         linking.forEach(({ program }) => gl.deleteProgram(program));
         shaders.forEach((shader) => gl.deleteShader(shader));
         gl.deleteTexture(portraitTexture);
+        gl.deleteTexture(altTexture);
         gl.deleteBuffer(buffer);
         gl.deleteVertexArray(vao);
         // Free the context only once the canvas has really left the page: React (StrictMode

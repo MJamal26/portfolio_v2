@@ -6,7 +6,8 @@ interface HeroPortraitCanvasProps {
   imgRef: RefObject<HTMLImageElement | null>;
   /** Draw the portrait in the canvas; the <img> underneath fades out meanwhile. */
   portraitOn: boolean;
-  xray: boolean;
+  /** Sweep the alternate portrait up the figure. */
+  alter: boolean;
   halftone: boolean;
   /** Touch-first device. Read once, when the canvas starts. */
   coarse: boolean;
@@ -16,14 +17,14 @@ interface HeroPortraitCanvasProps {
 
 /**
  * The hero's WebGL layer: terrain lines across the whole hero, and the portrait with
- * its fluid wake and X-ray blueprint. Covers the hero section and never takes pointer
+ * its fluid wake revealing the alternate portrait. Covers the hero section and never takes pointer
  * events. Loaded lazily, only on devices that can run it (see Hero).
  */
 export default function HeroPortraitCanvas({
   slotRef,
   imgRef,
   portraitOn,
-  xray,
+  alter,
   halftone,
   coarse,
   onReady,
@@ -67,8 +68,8 @@ export default function HeroPortraitCanvas({
   }, [portraitOn]);
 
   useEffect(() => {
-    engineRef.current?.setXray(xray);
-  }, [xray]);
+    engineRef.current?.setAlter(alter);
+  }, [alter]);
 
   useEffect(() => {
     engineRef.current?.setHalftone(halftone);

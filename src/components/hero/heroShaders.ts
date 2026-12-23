@@ -7,9 +7,10 @@
  *   JACOBI      a few iterations of the pressure Poisson solve
  *   GRADIENT    subtract ∇p so the flow swirls instead of spreading (stable fluids, Stam 1999)
  * Composite (full resolution, to the screen):
- *   topographic iso-lines of a slowly drifting noise terrain, the portrait, and inside the
- *   portrait a "blueprint" layer (Sobel edges + elevation lines of the photo's own
- *   brightness) revealed by the wake and by the X-ray sweep.
+ *   topographic iso-lines of a slowly drifting noise terrain, and the portrait. The wake and
+ *   the alter-ego sweep reveal an alternate portrait with the same framing, blended in
+ *   premultiplied space. Until it has loaded, they reveal a "blueprint" of the main portrait
+ *   instead (Sobel edges + elevation lines of the photo's own brightness).
  *
  * State texture: xy = velocity in isotropic units (screen heights per second), z = wake.
  * When the device cannot render to half-float textures, state is stored in RGBA8 with the
@@ -139,6 +140,8 @@ void main() {
 export const COMPOSITE = /* glsl */ `${HEADER}
 uniform sampler2D uState;
 uniform sampler2D uPortrait;   // straight alpha, flipped so v = 0 is the bottom
+uniform sampler2D uPortraitAlt; // the alternate portrait, same framing and format
+uniform float uHasAlt;          // 0…1: the alternate portrait has loaded (fades in)
 uniform vec2 uResolution;     // drawing-buffer pixels
 uniform float uDpr;
 uniform float uTime;
@@ -146,7 +149,7 @@ uniform float uReveal;         // 0…1: terrain lines open out from the portrai
 uniform vec4 uRect;            // portrait slot in uv: left, bottom, width, height
 uniform vec2 uPortraitTexel;
 uniform float uPortraitMix;    // 0 = the <img> underneath shows, 1 = this canvas draws it
-uniform float uWave;           // 0…1: X-ray sweep
+uniform float uWave;           // 0…1: the alter-ego sweep
 uniform float uHalftone;       // 1 in Sakuga mode
 
 const vec3 PAPER = vec3(0.957, 0.957, 0.929);
@@ -218,7 +221,72 @@ void main() {
   float inside = step(0.0, pUv.x) * step(pUv.x, 1.0) * step(0.0, pUv.y) * step(pUv.y, 1.0);
   vec4 photo = texture(uPortrait, pc);
   float fade = clamp(pUv.y / 0.22, 0.0, 1.0);   // same bottom fade as the <img> mask
-  float body = photo.a * fade * inside;
+
+  // Where the other self shows: the wake, and the sweep (an arch rising up the figure).
+  float wakeMask = smoothstep(0.11, 0.15, wake);
+  float arch = sin(pUv.x * PI) * 0.2 * sin(uWave * PI);
+  float front = uWave * 1.25 - (pUv.y + arch);
+  float frontW = max(fwidth(front), 1e-5);
+  float waveMask = clamp(front / frontW + 0.5, 0.0, 1.0);
+  float revealed = max(wakeMask, waveMask);
+
+  // A thin line along the wake's edge (where it crosses the reveal threshold).
+  float wakeRim = 1.0 - smoothstep(0.6 * uDpr, 1.8 * uDpr, abs(wake - 0.13) / max(fwidth(wake), 1e-5));
+  float waveRim = (1.0 - smoothstep(0.0, 2.5 * uDpr, abs(front) / frontW))
+    * step(0.001, uWave) * step(uWave, 0.999);
+  float rim = max(wakeRim, waveRim);
+
+  // The other self: the alternate portrait once it has loaded. Until then (or if it never
+  // loads) a blueprint of the main portrait: Sobel edges and elevation lines of its brightness.
+  // Both branches depend only on a uniform, so the derivatives inside them stay defined.
+  vec3 otherRgb = vec3(0.0);
+  float otherA = photo.a;
+  if (uHasAlt < 0.999) {
+    vec2 o = uPortraitTexel * 1.5;
+    float tl = lumaAt(pc + vec2(-o.x, o.y));
+    float tc = lumaAt(pc + vec2(0.0, o.y));
+    float tr = lumaAt(pc + vec2(o.x, o.y));
+    float ml = lumaAt(pc + vec2(-o.x, 0.0));
+    float mr = lumaAt(pc + vec2(o.x, 0.0));
+    float bl = lumaAt(pc + vec2(-o.x, -o.y));
+    float bc = lumaAt(pc + vec2(0.0, -o.y));
+    float br = lumaAt(pc + vec2(o.x, -o.y));
+    float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+    float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
+    float edge = smoothstep(0.22, 0.75, length(vec2(gx, gy))) * 0.9;
+    float soft = dot(texture(uPortrait, pc, 2.5).rgb, LUMA);
+    float elevation = isoLine(soft * 6.5, 0.8 * uDpr) * 0.45;
+    float scanPhase = fract(pUv.y * 2.0 - uTime * 0.18);
+    float scan = 1.0 - smoothstep(0.0, 0.03, abs(scanPhase - 0.5));
+
+    float luma = dot(photo.rgb, LUMA);
+    vec3 blueprint = mix(NIGHT, DEEP, smoothstep(0.02, 0.55, luma));
+    if (uHalftone > 0.5) {
+      vec2 cell = fract(gl_FragCoord.xy / (5.0 * uDpr)) - 0.5;
+      blueprint = mix(NIGHT, blueprint, step(length(cell), 0.2 + sqrt(luma) * 0.45));
+    }
+    blueprint = mix(blueprint, SIGNAL, clamp(max(edge, elevation), 0.0, 1.0));
+    otherRgb = blueprint + SIGNAL * scan * 0.12;
+  }
+  if (uHasAlt > 0.001) {
+    vec4 alt = texture(uPortraitAlt, pc);
+    vec3 altRgb = alt.rgb;
+    if (uHalftone > 0.5) {
+      // Sakuga mode: a light comic screen over the other self, not a wash.
+      vec2 cell = fract(gl_FragCoord.xy / (5.0 * uDpr)) - 0.5;
+      float dotOn = step(length(cell), 0.25 + sqrt(dot(altRgb, LUMA)) * 0.45);
+      altRgb *= mix(0.72, 1.0, dotOn);
+    }
+    otherRgb = mix(otherRgb, altRgb, uHasAlt);
+    otherA = mix(photo.a, alt.a, uHasAlt);
+  }
+
+  // Blend the two selves in premultiplied space: the other one may cover pixels the photo
+  // leaves clear (hair above the hairline) and the reverse, with no dark fringe either way.
+  float mixA = mix(photo.a, otherA, revealed);
+  vec3 figure = mix(photo.rgb * photo.a, otherRgb * otherA, revealed) / max(mixA, 1e-4);
+  figure = mix(figure, SIGNAL, rim * 0.85);
+  float body = mixA * fade * inside;
 
   // Terrain lines; the wake pushes them aside as it passes.
   vec2 tp = vec2(vUv.x * aspect, vUv.y) * 2.4;
@@ -237,49 +305,6 @@ void main() {
   vec3 bg = mix(PAPER, SIGNAL, glow) * lineA + SIGNAL * wash;
   float bgA = clamp(lineA + wash, 0.0, 1.0);
 
-  // Blueprint of the portrait: Sobel edges and elevation lines of its own brightness.
-  vec2 o = uPortraitTexel * 1.5;
-  float tl = lumaAt(pc + vec2(-o.x, o.y));
-  float tc = lumaAt(pc + vec2(0.0, o.y));
-  float tr = lumaAt(pc + vec2(o.x, o.y));
-  float ml = lumaAt(pc + vec2(-o.x, 0.0));
-  float mr = lumaAt(pc + vec2(o.x, 0.0));
-  float bl = lumaAt(pc + vec2(-o.x, -o.y));
-  float bc = lumaAt(pc + vec2(0.0, -o.y));
-  float br = lumaAt(pc + vec2(o.x, -o.y));
-  float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
-  float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
-  float edge = smoothstep(0.22, 0.75, length(vec2(gx, gy))) * 0.9;
-  float soft = dot(texture(uPortrait, pc, 2.5).rgb, LUMA);
-  float elevation = isoLine(soft * 6.5, 0.8 * uDpr) * 0.45;
-  float scanPhase = fract(pUv.y * 2.0 - uTime * 0.18);
-  float scan = 1.0 - smoothstep(0.0, 0.03, abs(scanPhase - 0.5));
-
-  float luma = dot(photo.rgb, LUMA);
-  vec3 blueprint = mix(NIGHT, DEEP, smoothstep(0.02, 0.55, luma));
-  if (uHalftone > 0.5) {
-    vec2 cell = fract(gl_FragCoord.xy / (5.0 * uDpr)) - 0.5;
-    blueprint = mix(NIGHT, blueprint, step(length(cell), 0.2 + sqrt(luma) * 0.45));
-  }
-  blueprint = mix(blueprint, SIGNAL, clamp(max(edge, elevation), 0.0, 1.0));
-  blueprint += SIGNAL * scan * 0.12;
-
-  // Where the blueprint shows: the wake, and the X-ray sweep (an arch rising up the figure).
-  float wakeMask = smoothstep(0.11, 0.15, wake);
-  float arch = sin(pUv.x * PI) * 0.2 * sin(uWave * PI);
-  float front = uWave * 1.25 - (pUv.y + arch);
-  float frontW = max(fwidth(front), 1e-5);
-  float waveMask = clamp(front / frontW + 0.5, 0.0, 1.0);
-  float revealed = max(wakeMask, waveMask);
-
-  // A thin line along the wake's edge (where it crosses the reveal threshold).
-  float wakeRim = 1.0 - smoothstep(0.6 * uDpr, 1.8 * uDpr, abs(wake - 0.13) / max(fwidth(wake), 1e-5));
-  float waveRim = (1.0 - smoothstep(0.0, 2.5 * uDpr, abs(front) / frontW))
-    * step(0.001, uWave) * step(uWave, 0.999);
-  float rim = max(wakeRim, waveRim);
-
-  vec3 figure = mix(photo.rgb, blueprint, revealed);
-  figure = mix(figure, SIGNAL, rim * 0.85);
   float figureA = body * uPortraitMix;
 
   outColor = vec4(figure * figureA + bg * (1.0 - figureA), figureA + bgA * (1.0 - figureA));

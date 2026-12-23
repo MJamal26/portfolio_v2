@@ -5,6 +5,7 @@ import { heroConfig, profile } from '@/config';
 import { useSafeMotion } from '@/hooks/useSafeMotion';
 import { useFxMode } from '@/hooks/useFxMode';
 import { onIntroDone, onIntroReplay } from '@/lib/intro';
+import { whenIdle } from '@/lib/idle';
 import { NOISE_TEXTURE } from '@/lib/textures';
 import { cn } from '@/lib/utils';
 import { SquashLink } from '@/components/fx/SquashLink';
@@ -19,23 +20,13 @@ const prefersSaveData = () =>
   typeof navigator !== 'undefined' &&
   Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 
-/** Runs `callback` when the browser is idle (or after a short delay where that is unsupported). */
-function whenIdle(callback: () => void): () => void {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(callback, { timeout: 2000 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = window.setTimeout(callback, 600);
-  return () => window.clearTimeout(id);
-}
-
 type CanvasState = 'loading' | 'ready' | 'lost';
 
 /**
  * Hero: four layers on a dark stage.
  * L0 glow, grain and static contour rings · L1 the name, set huge behind the figure ·
  * L2 the portrait (a plain <img>, then the WebGL canvas once it is ready) · L3 copy and
- * CTAs bottom-left, recent work and the X-ray toggle bottom-right.
+ * CTAs bottom-left, recent work and the alter-ego toggle bottom-right.
  *
  * The canvas starts after the intro, when the browser is idle, and only without reduced
  * motion, low power or Save-Data. It takes over drawing the portrait only after the
@@ -56,13 +47,13 @@ export function Hero() {
   const [canvas, setCanvas] = useState<CanvasState>('loading');
   const [allowedBefore, setAllowedBefore] = useState(canvasAllowed);
   const [entranceDone, setEntranceDone] = useState(false);
-  const [xray, setXray] = useState(false);
+  const [alter, setAlter] = useState(false);
 
   // A canvas that is turned off and on again must report ready again before it takes over.
   if (allowedBefore !== canvasAllowed) {
     setAllowedBefore(canvasAllowed);
     setCanvas('loading');
-    setXray(false);
+    setAlter(false);
   }
 
   const live = canvasAllowed && canvasWanted && canvas === 'ready';
@@ -83,9 +74,9 @@ export function Hero() {
   const onCanvasReady = useCallback(() => setCanvas('ready'), []);
   const onCanvasLost = useCallback(() => {
     setCanvas('lost');
-    setXray(false);
+    setAlter(false);
   }, []);
-  const toggleXray = useCallback(() => setXray((on) => !on), []);
+  const toggleAlter = useCallback(() => setAlter((on) => !on), []);
 
   useGSAP(
     () => {
@@ -205,7 +196,7 @@ export function Hero() {
             slotRef={slotRef}
             imgRef={imgRef}
             portraitOn={handoff}
-            xray={xray}
+            alter={alter}
             halftone={fxMode === 'sakuga'}
             coarse={!canHover}
             onReady={onCanvasReady}
@@ -257,7 +248,7 @@ export function Hero() {
                 card never grows after first paint. A press before then applies when it arrives. */}
             <HeroTelemetryCard
               items={milestones}
-              xray={canvasAllowed && canvas !== 'lost' ? { on: xray, toggle: toggleXray } : undefined}
+              alter={canvasAllowed && canvas !== 'lost' ? { on: alter, toggle: toggleAlter } : undefined}
             />
           </div>
         </div>
