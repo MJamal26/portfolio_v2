@@ -34,6 +34,12 @@ export interface Project {
   deviceType: 'phone' | 'browser';
   /** Where and in what capacity it was built, when that's part of the story. */
   role?: string;
+  /**
+   * Only for team projects: what I did on it, kept apart from what the product
+   * is, so a team product never reads as built by me alone. Its presence marks
+   * the project as a team project.
+   */
+  contribution?: string[];
   /** Honest availability label, shown when there is no public link. */
   status: string;
   links: ProjectLinks;
@@ -71,11 +77,10 @@ export const projects: Project[] = [
     title: 'Safe Commute',
     category: 'mobile',
     year: '2026',
-    summary: 'Cross-platform React Native app, built during my internship at BlackDart Labs.',
-    highlights: [
-      '100+ daily active users on iOS and Android',
-      'Shipped as part of biweekly production releases',
-    ],
+    summary:
+      'A team-built platform of three web dashboards and two mobile apps. I added new features to it during my internship at BlackDart Labs.',
+    highlights: ['Three web dashboards and two mobile apps, built by a team', 'Used by 100+ people a day on iOS and Android'],
+    contribution: ['Added new features in React Native', 'Shipped them through biweekly production releases'],
     tech: ['React Native'],
     deviceType: 'phone',
     role: 'Software Engineer Intern, BlackDart Labs',
@@ -120,6 +125,9 @@ export const featuredProjects = projects.filter((p) => p.featured);
 
 export const categoryLabel = (id: ProjectCategory): string =>
   projectCategories.find((c) => c.id === id)?.label ?? id;
+
+/** True when the project was built by a team (see `contribution`). */
+export const isTeamProject = (project: Project): boolean => Boolean(project.contribution?.length);
 
 /** Projects in a category, or all of them. */
 export const projectsIn = (category: ProjectCategory | 'all'): Project[] =>

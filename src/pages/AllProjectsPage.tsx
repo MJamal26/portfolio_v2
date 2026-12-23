@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { profile } from '@/config';
-import { categoryLabel, projects, projectsIn, type Project } from '@/data/projects';
+import { categoryLabel, isTeamProject, projects, projectsIn, type Project } from '@/data/projects';
 import { CopyEmailPill } from '@/components/fx/CopyEmailPill';
 import { CaseStudySheet } from '@/components/projects/CaseStudySheet';
 import { FilterBar, type ProjectFilter } from '@/components/projects/FilterBar';
@@ -82,9 +82,10 @@ export function AllProjectsPage() {
                   style={{ animationDelay: `${i * 50}ms` }}
                 >
                   <span className="font-mono text-sm text-signal tabular-nums">[{project.index}]</span>
-                  <h2 className="text-[clamp(1.5rem,2.4vw,2.25rem)] font-bold tracking-[-0.03em] transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-2">
-                    {project.title}
-                  </h2>
+                  <div className="min-w-0 transition-transform duration-300 [@media(hover:hover)]:group-hover:translate-x-2">
+                    <h2 className="text-[clamp(1.5rem,2.4vw,2.25rem)] font-bold leading-[1.05] tracking-[-0.03em]">{project.title}</h2>
+                    {isTeamProject(project) && <p className="mt-1 font-mono text-xs text-paper/55">Team project</p>}
+                  </div>
                   <span className="text-[15px] text-paper/70">{categoryLabel(project.category)}</span>
                   <span className="text-[15px] text-paper/70 tabular-nums">{project.year ?? <span aria-hidden="true">—</span>}</span>
                   <span className="font-mono text-xs text-paper/60">{project.tech.join(' · ')}</span>

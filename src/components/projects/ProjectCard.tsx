@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
-import { categoryLabel, type Project } from '@/data/projects';
+import { categoryLabel, isTeamProject, type Project } from '@/data/projects';
 import { cn } from '@/lib/utils';
 import { ProjectPreview } from './ProjectPreview';
 
@@ -54,6 +54,7 @@ export function ProjectCard({ project, onOpen, layout = 'stacked', headingLevel 
         <p className="font-mono text-xs text-paper/60">
           <span className="text-signal">[{project.index}]</span> {categoryLabel(project.category)}
           {project.year && <span className="tabular-nums"> · {project.year}</span>}
+          {isTeamProject(project) && <span> · Team project</span>}
         </p>
         <Heading className="mt-3 text-2xl font-bold tracking-[-0.025em] md:text-3xl">{project.title}</Heading>
         <p className="mt-3 max-w-xl text-pretty text-[15px] leading-relaxed text-paper/70 md:text-base">

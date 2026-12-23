@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, ty
 import * as Dialog from '@radix-ui/react-dialog';
 import { Drawer } from 'vaul';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Lock, X } from 'lucide-react';
-import { categoryLabel, type Project } from '@/data/projects';
+import { categoryLabel, isTeamProject, type Project } from '@/data/projects';
 import { useMediaQuery } from '@/hooks/useSafeMotion';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { cn } from '@/lib/utils';
@@ -143,6 +143,19 @@ export function CaseStudySheet({ projects, index, onIndexChange }: CaseStudyShee
   );
 }
 
+function BulletList({ items }: { items: string[] }) {
+  return (
+    <ul className="mt-3 space-y-2.5">
+      {items.map((item) => (
+        <li key={item} className="flex gap-3 text-pretty text-[15px] leading-relaxed text-paper/85">
+          <span aria-hidden="true" className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface CaseStudyBodyProps {
   project: Project;
   Title: TextPart;
@@ -156,6 +169,7 @@ interface CaseStudyBodyProps {
 
 function CaseStudyBody({ project, Title, Description, prev, next, onPrev, onNext, announcement }: CaseStudyBodyProps) {
   const phone = project.deviceType === 'phone';
+  const team = isTeamProject(project);
   const facts: [string, string][] = [
     ['Platform', categoryLabel(project.category)],
     ...(project.year ? ([['Year', project.year]] as [string, string][]) : []),
@@ -177,6 +191,7 @@ function CaseStudyBody({ project, Title, Description, prev, next, onPrev, onNext
         <p className="pr-12 font-mono text-xs text-paper/60">
           <span className="text-signal">[{project.index}]</span> {categoryLabel(project.category)}
           {project.year && <span className="tabular-nums"> · {project.year}</span>}
+          {team && <span> · Team project</span>}
         </p>
         <Title className="mt-3 text-[clamp(2rem,4vw,3rem)] font-extrabold leading-none tracking-[-0.035em]">
           {project.title}
@@ -194,15 +209,15 @@ function CaseStudyBody({ project, Title, Description, prev, next, onPrev, onNext
           ))}
         </dl>
 
-        <h3 className="mt-7 font-mono text-xs text-paper/55">What it does</h3>
-        <ul className="mt-3 space-y-2.5">
-          {project.highlights.map((item) => (
-            <li key={item} className="flex gap-3 text-pretty text-[15px] leading-relaxed text-paper/85">
-              <span aria-hidden="true" className="mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-signal" />
-              {item}
-            </li>
-          ))}
-        </ul>
+        <h3 className="mt-7 font-mono text-xs text-paper/55">Overview</h3>
+        <BulletList items={project.highlights} />
+
+        {team && (
+          <>
+            <h3 className="mt-7 font-mono text-xs text-paper/55">My part</h3>
+            <BulletList items={project.contribution ?? []} />
+          </>
+        )}
 
         {project.caseStudy && (
           <dl className="mt-7 space-y-4">
@@ -215,7 +230,7 @@ function CaseStudyBody({ project, Title, Description, prev, next, onPrev, onNext
           </dl>
         )}
 
-        <h3 className="mt-7 font-mono text-xs text-paper/55">Built with</h3>
+        <h3 className="mt-7 font-mono text-xs text-paper/55">{team ? 'What I used' : 'Built with'}</h3>
         <ul className="mt-3 flex flex-wrap gap-2">
           {project.tech.map((tech) => (
             <li key={tech} className="rounded-full border border-paper/15 px-3 py-1 text-[13px] text-paper/85">

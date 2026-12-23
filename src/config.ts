@@ -54,7 +54,7 @@ export const heroConfig: HeroConfig = {
     "I build React, React Native and Flutter apps, and the FastAPI, Node.js and GraphQL services behind them.",
   milestones: [
     { label: "Cyber Heals", detail: "Flutter & React" },
-    { label: "Safe Commute", detail: "100+ daily users" },
+    { label: "BlackDart Labs", detail: "React Native" },
   ],
   primaryCta: { label: "View projects", href: "#projects" },
   heroImage: hero,
@@ -104,7 +104,7 @@ export const aboutConfig: AboutConfig = {
     },
     {
       title: "iOS & Android",
-      body: "React Native and Flutter apps from first screen to production release. Safe Commute serves 100+ daily active users.",
+      body: "React Native and Flutter apps, from first screen to production release. At BlackDart Labs I added features to Safe Commute, a team product used by 100+ people a day.",
       meta: "React Native · Flutter · Dart",
     },
     {
@@ -205,7 +205,7 @@ export const experienceConfig: SectionHeading & {
     "About a year in industry across two companies, after a degree in automobile engineering.",
   stats: [
     { value: "1 yr", label: "In industry" },
-    { value: "100+", label: "Daily users on Safe Commute" },
+    { value: "100+", label: "Daily users of Safe Commute (team project)" },
     { value: "3", label: "Platforms: web, iOS and Android" },
     { value: "2", label: "Production stacks: React and Flutter" },
   ],
@@ -229,8 +229,8 @@ export const experienceConfig: SectionHeading & {
       detail: "Chennai",
       points: [
         "Built reusable React 18 UI modules.",
-        "Shipped React Native screens for Safe Commute, used by 100+ people a day on iOS and Android.",
-        "Migrated REST endpoints to GraphQL and worked on performance for biweekly production releases.",
+        "Added new features in React Native to Safe Commute, a team-built platform of three web dashboards and two mobile apps, used by 100+ people a day.",
+        "Helped migrate REST endpoints to GraphQL and worked on performance for biweekly production releases.",
       ],
       tech: ["React 18", "React Native", "GraphQL"],
     },
@@ -289,7 +289,7 @@ export const principlesConfig: SectionHeading & {
     },
     {
       title: "Typed end to end",
-      body: "TypeScript on the client and typed schemas on the server, so a changed field breaks the build instead of a screen. At BlackDart Labs I moved REST endpoints to GraphQL.",
+      body: "TypeScript on the client and typed schemas on the server, so a changed field breaks the build instead of a screen. At BlackDart Labs I helped move REST endpoints to GraphQL.",
       proof: "TypeScript · GraphQL · FastAPI",
     },
     {
@@ -332,7 +332,7 @@ export const faqConfig: SectionHeading & {
       id: "experience",
       question: "How much experience do you have?",
       answer:
-        "About a year in industry. I've been a Junior Software Developer at Cyber Heals since August 2026. Before that I was a Software Engineer Intern at BlackDart Labs (December 2025 – July 2026), where I shipped React Native screens for Safe Commute, used by 100+ people a day, and helped migrate REST endpoints to GraphQL.",
+        "About a year in industry. I've been a Junior Software Developer at Cyber Heals since August 2026. Before that I was a Software Engineer Intern at BlackDart Labs (December 2025 – July 2026), where I added React Native features to Safe Commute, a team-built product used by 100+ people a day, and helped migrate REST endpoints to GraphQL.",
     },
     {
       id: "availability",
