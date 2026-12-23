@@ -4,6 +4,8 @@ export const MEDIA = {
   reducedMotion: '(prefers-reduced-motion: reduce)',
   /** A real mouse/trackpad: hover-only effects (cursor previews, magnetic buttons) are allowed. */
   finePointer: '(hover: hover) and (pointer: fine)',
+  /** A phone: touch-first with a small viewport (under 768px wide, or under 500px tall in landscape). Tablets are not phones. */
+  phone: '(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)',
 } as const;
 
 const subscribers = new Map<string, (onChange: () => void) => () => void>();

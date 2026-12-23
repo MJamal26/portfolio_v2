@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { gsap, SplitText, useGSAP } from '@/lib/gsap';
 import { distance, duration, ease, stagger } from '@/lib/motion-tokens';
 import { heroConfig, profile } from '@/config';
-import { useSafeMotion } from '@/hooks/useSafeMotion';
+import { MEDIA, useMediaQuery, useSafeMotion } from '@/hooks/useSafeMotion';
 import { useFxMode } from '@/hooks/useFxMode';
 import { onIntroDone, onIntroReplay } from '@/lib/intro';
 import { whenIdle } from '@/lib/idle';
@@ -29,20 +29,23 @@ type CanvasState = 'loading' | 'ready' | 'lost';
  * CTAs bottom-left, recent work and the alter-ego toggle bottom-right.
  *
  * The canvas starts after the intro, when the browser is idle, and only without reduced
- * motion, low power or Save-Data. It takes over drawing the portrait only after the
- * entrance has finished, so the two never disagree on where the figure is.
+ * motion, low power or Save-Data, and never on phones (there the hero keeps the plain
+ * portrait and the static contour rings, and the alter-ego toggle is not shown). It takes
+ * over drawing the portrait only after the entrance has finished, so the two never disagree
+ * on where the figure is.
  */
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const { reducedMotion, lowPower, canHover } = useSafeMotion();
+  const phone = useMediaQuery(MEDIA.phone);
   const [fxMode] = useFxMode();
   const { name, availability, roleBefore, roleItalic, roleAfter, intro, milestones, primaryCta, heroImage } = heroConfig;
   const [firstName, ...rest] = name.split(' ');
   const lastName = rest.join(' ');
 
-  const canvasAllowed = !reducedMotion && !lowPower && !prefersSaveData();
+  const canvasAllowed = !reducedMotion && !lowPower && !phone && !prefersSaveData();
   const [canvasWanted, setCanvasWanted] = useState(false);
   const [canvas, setCanvas] = useState<CanvasState>('loading');
   const [allowedBefore, setAllowedBefore] = useState(canvasAllowed);

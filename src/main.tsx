@@ -12,7 +12,7 @@ import './index.css'
 import App from './App.tsx'
 
 // A deploy replaces the hashed chunks, so a tab opened before it can fail to load
-// a lazy chunk (/projects, the case study, the hero rays). Reload once per session
+// a lazy chunk (/projects, the case study, the hero canvas). Reload once per session
 // to pick up the new build; the flag stops a loop if a chunk is really missing.
 window.addEventListener('vite:preloadError', (event) => {
   if (sessionStorage.getItem('chunk-reload')) return;

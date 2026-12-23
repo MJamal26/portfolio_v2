@@ -1,6 +1,6 @@
 /**
  * One shared, passive `pointermove` listener for every pointer-driven effect
- * (hero depth, light rays). Only real mouse/trackpad movement is reported, and the
+ * (hero canvas, project tilt, cursor pills, previews). Only real mouse/trackpad movement is reported, and the
  * window listener exists only while something is subscribed.
  */
 
