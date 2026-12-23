@@ -9,8 +9,7 @@ export const profile = {
   location: "Chennai, India",
   email: "mjamal2603@gmail.com",
   github: "https://github.com/MJamal26",
-  // TODO(Mohamed): add your LinkedIn profile URL to show it in the footer.
-  linkedin: "",
+  linkedin: "https://www.linkedin.com/in/mohamed-jamal-dev",
 } as const;
 
 export interface SiteConfig {
