@@ -17,9 +17,11 @@ const LINKS = heroConfig.navLinks;
 const SECTION_IDS = LINKS.map((link) => link.href.replace('#', ''));
 
 /**
- * Light or dark, depending on the section currently under the nav. Sections opt in
- * with `data-surface="light"`, and the nearest `data-surface` wins, so a dark panel
- * nested in a light section reads as dark. Everything else counts as dark.
+ * Light or dark, depending on the section currently under the nav. Sections (and the
+ * footer) opt in with `data-surface="light"`; everything else counts as dark. Only those
+ * landmarks count (D-31): smaller parts that set `data-surface` for their own focus ring
+ * or colours, such as the slide-to-email control or a card's proof drawer, would flip the
+ * nav for a moment as they scroll past.
  */
 function useToneUnderNav(navRef: RefObject<HTMLElement | null>, pathname: string): Tone {
   const [tone, setTone] = useState<Tone>('dark');
@@ -31,7 +33,7 @@ function useToneUnderNav(navRef: RefObject<HTMLElement | null>, pathname: string
     const under = document
       .elementsFromPoint(window.innerWidth / 2, rect.top + rect.height / 2)
       .find((el) => !nav.contains(el));
-    const surface = under?.closest('[data-surface]')?.getAttribute('data-surface');
+    const surface = under?.closest('section[data-surface], footer[data-surface]')?.getAttribute('data-surface');
     const next: Tone = surface === 'light' ? 'light' : 'dark';
     setTone((current) => (current === next ? current : next));
   }, [navRef]);

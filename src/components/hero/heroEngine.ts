@@ -42,6 +42,8 @@ export interface HeroEngineOptions {
 }
 
 const TUNING = {
+  /** Seconds for a full alter-ego sweep (D-31); a reversal mid-way takes the rest of it. */
+  sweepSeconds: 2,
   simScale: { fine: 0.12, coarse: 0.1 },
   minSimSide: 40,
   /** Drawing-buffer pixel budget and DPR cap. */
@@ -680,8 +682,11 @@ export function createHeroEngine(options: HeroEngineOptions): HeroEngine | null 
       boostUntil = performance.now() + 1400;
     },
     setAlter(on) {
-      gsap.to(u, { wave: on ? 1 : 0, duration: 1.2, ease: 'expo.inOut', overwrite: 'auto' });
-      boostUntil = performance.now() + 1300;
+      // sine.inOut has no steep middle: expo.inOut crossed the face in about 0.2 s.
+      const duration = Math.max(0.35, TUNING.sweepSeconds * Math.abs((on ? 1 : 0) - u.wave));
+      gsap.to(u, { wave: on ? 1 : 0, duration, ease: 'sine.inOut', overwrite: 'auto' });
+      // Full frame rate for the whole sweep, never the idle 30 fps.
+      boostUntil = Math.max(boostUntil, performance.now() + duration * 1000 + 250);
     },
     setHalftone(on) {
       u.halftone = on ? 1 : 0;

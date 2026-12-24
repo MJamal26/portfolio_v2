@@ -222,18 +222,26 @@ void main() {
   vec4 photo = texture(uPortrait, pc);
   float fade = clamp(pUv.y / 0.22, 0.0, 1.0);   // same bottom fade as the <img> mask
 
-  // Where the other self shows: the wake, and the sweep (an arch rising up the figure).
+  // Where the other self shows: the wake, and the sweep (D-31): an arch rising up the figure
+  // with a feathered edge and a slow ripple along it. The front starts below the portrait
+  // and ends above it (with room for the feather), so the sweep is all-or-nothing at 0 and 1.
   float wakeMask = smoothstep(0.11, 0.15, wake);
-  float arch = sin(pUv.x * PI) * 0.2 * sin(uWave * PI);
-  float front = uWave * 1.25 - (pUv.y + arch);
+  float travel = sin(uWave * PI);
+  float arch = sin(pUv.x * PI) * 0.2 * travel;
+  float ripple = gnoise(vec3(pUv.x * 3.0, pUv.y * 2.0, uTime * 0.35)) * 0.022 * travel;
+  float front = mix(-0.12, 1.32, uWave) - (pUv.y + arch + ripple);
   float frontW = max(fwidth(front), 1e-5);
-  float waveMask = clamp(front / frontW + 0.5, 0.0, 1.0);
+  float waveMask = smoothstep(-0.045, 0.045, front);
   float revealed = max(wakeMask, waveMask);
 
   // A thin line along the wake's edge (where it crosses the reveal threshold).
   float wakeRim = 1.0 - smoothstep(0.6 * uDpr, 1.8 * uDpr, abs(wake - 0.13) / max(fwidth(wake), 1e-5));
-  float waveRim = (1.0 - smoothstep(0.0, 2.5 * uDpr, abs(front) / frontW))
-    * step(0.001, uWave) * step(uWave, 0.999);
+  // The sweep's crest: a soft glow with a fine bright line through it, fading in as the
+  // sweep starts and out as it ends (smoothstep needs edge0 < edge1, hence the 1 - ...).
+  float crestGlow = exp(-abs(front) * 26.0);
+  float crestLine = 1.0 - smoothstep(0.0, 1.6 * uDpr, abs(front) / frontW);
+  float crestFade = smoothstep(0.0, 0.12, uWave) * (1.0 - smoothstep(0.88, 1.0, uWave));
+  float waveRim = clamp(crestGlow * 0.4 + crestLine * 0.75, 0.0, 1.0) * crestFade;
   float rim = max(wakeRim, waveRim);
 
   // The other self: the alternate portrait once it has loaded. Until then (or if it never
