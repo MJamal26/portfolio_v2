@@ -56,6 +56,7 @@ All copy and data live in a few files:
 - `src/data/stack.ts`: the technologies shown in the About section
 - `public/hero/`: the portrait at six widths (`hero-*.webp`) and the alternate portrait (`hero-alt-*.webp`)
 - `public/tech/`: technology icons
+- `public/crew/`: the AI-crew emblems (384×384 transparent WebP), fetched only once the thunder button is pressed
 
 ## Project structure
 

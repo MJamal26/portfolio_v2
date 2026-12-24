@@ -1,13 +1,21 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
 import { Zap } from 'lucide-react';
 import { useSafeMotion } from '@/hooks/useSafeMotion';
 import { audioOutput, closeAudio, releaseAudio } from '@/lib/crewSound';
 import { sakuga } from '@/lib/sakugaFx';
+import { preloadCrew } from '@/components/hero/crew';
 import { cn } from '@/lib/utils';
 
-const loadSequence = () => import('@/components/hero/HeroCrewSequence');
+type Sequence = (typeof import('@/components/hero/HeroCrewSequence'))['default'];
+/**
+ * Loaded on the first tap and rendered directly, not through React.lazy: a lazy component
+ * suspends on its first render even when its chunk is already here, and React then holds
+ * the reveal back for about 300 ms, a dead pause right after the fifth tap.
+ */
+let loadedSequence: Sequence | null = null;
+const loadSequence = () =>
+  import('@/components/hero/HeroCrewSequence').then((module) => (loadedSequence = module.default));
 const loadAudio = () => import('@/lib/crewAudio');
-const HeroCrewSequence = lazy(loadSequence);
 
 const TAPS = 5;
 /** A paused charge loses one step this often. */
@@ -26,8 +34,8 @@ type Run = { kind: 'cinema' | 'calm'; origin: { x: number; y: number } | null };
  * sequence; a paused charge drains a step at a time. Holding the button (or holding Enter)
  * fills it too. With reduced motion one press opens a still version of the crew instead.
  *
- * The sequence and its sounds are separate chunks, fetched on the first tap, so the page
- * pays nothing for them until someone presses the button.
+ * The sequence, its sounds and the crew's images are fetched on the first tap, so the
+ * page pays nothing for them until someone presses the button.
  */
 export function HeroCrewTrigger({ className }: { className?: string }) {
   const { reducedMotion } = useSafeMotion();
@@ -35,6 +43,7 @@ export function HeroCrewTrigger({ className }: { className?: string }) {
   const [taps, setTaps] = useState(0);
   const [held, setHeld] = useState(0);
   const [run, setRun] = useState<Run | null>(null);
+  const [HeroCrewSequence, setSequence] = useState<Sequence | null>(() => loadedSequence);
   const tapsRef = useRef(0);
   /**
    * `active`: the hold fill is running. `reached`: the step it got to. `done` and `until`:
@@ -72,11 +81,24 @@ export function HeroCrewTrigger({ className }: { className?: string }) {
     [cancelHold],
   );
 
+  /** Fetches the sequence and the crew's images (once) for the press that is under way. */
+  const prefetch = () => {
+    loadSequence().then(
+      (sequence) => setSequence(() => sequence),
+      // Offline or a failed deploy: drop the charge so the button works again on the next press.
+      () => {
+        setRun(null);
+        setCharge(0);
+      },
+    );
+    preloadCrew();
+  };
+
   /** One charge step: sound, sparks and a squash. Runs inside the gesture that caused it. */
   const step = (level: number) => {
     audioOutput();
     void loadAudio().then((audio) => audio.playChargeTick(level, TAPS));
-    void loadSequence();
+    prefetch();
     const button = buttonRef.current;
     if (!button) return;
     sakuga.charge(button, level, TAPS);
@@ -105,7 +127,7 @@ export function HeroCrewTrigger({ className }: { className?: string }) {
     if (fromHold) return;
     if (run) return;
     if (reducedMotion) {
-      void loadSequence();
+      prefetch();
       start('calm');
       return;
     }
@@ -213,10 +235,9 @@ export function HeroCrewTrigger({ className }: { className?: string }) {
         {taps > 0 && taps < TAPS && !run ? `Charge ${taps} of ${TAPS}` : ''}
       </span>
 
-      {run && (
-        <Suspense fallback={null}>
-          <HeroCrewSequence calm={run.kind === 'calm'} origin={run.origin} onClose={onClose} returnFocus={returnFocus} />
-        </Suspense>
+      {/* If the chunk is still on its way when the charge completes, the sequence opens as it lands. */}
+      {run && HeroCrewSequence && (
+        <HeroCrewSequence calm={run.kind === 'calm'} origin={run.origin} onClose={onClose} returnFocus={returnFocus} />
       )}
     </>
   );

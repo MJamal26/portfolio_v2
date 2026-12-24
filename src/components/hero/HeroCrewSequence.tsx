@@ -7,7 +7,7 @@ import { audioOutput, closeAudio, getSoundOn, setSoundOn, subscribeSound } from 
 import * as audio from '@/lib/crewAudio';
 import { sakuga } from '@/lib/sakugaFx';
 import { CREW } from '@/components/hero/crew';
-import { CrewModel } from '@/components/hero/crewMarks';
+import { CrewMark } from '@/components/hero/crewMarks';
 import { createCrewSmoke, type CrewSmoke } from '@/components/hero/crewSmoke';
 import { cn } from '@/lib/utils';
 
@@ -22,12 +22,19 @@ const SPIN_START = 1.6;
 const SPIN_READY = 7.8;
 const SPIN_MAX = 8.8;
 const SPIN_GAIN = 3.1;
-/** Drift pose at top speed, in degrees: the nose turned in past the direction of travel, and the roll. */
-const SLIP = 28;
-const ROLL = -18;
-const PITCH = 30;
+/**
+ * Orbit pose at top speed, in degrees. The renders stay upright (a flat image turned
+ * edge-on vanishes), so the drift shows as each emblem turning towards where it is going
+ * (yaw, tilt) and leaning into the curve, all within about ±22°. PITCH: seen from a
+ * little above.
+ */
+const YAW = 22;
+const TILT = 14;
+const LEAN = 14;
+const PITCH = 8;
+/** The longest the first act waits for a render that has not arrived yet, in ms. */
+const RENDER_WAIT_MS = 600;
 const TAU = Math.PI * 2;
-const DEG = 180 / Math.PI;
 
 type Phase = 'acts' | 'orbit' | 'ready' | 'scatter';
 type Point = { x: number; y: number };
@@ -45,6 +52,14 @@ interface Fling {
 }
 
 const orbitRadius = () => Math.min(115, window.innerWidth * 0.29);
+/** How far the spin has got from its start to top speed, 0 to 1. */
+const drift = (speed: number) => (speed - SPIN_START) / (SPIN_MAX - SPIN_START);
+/** An emblem's [rotateX, rotateY, rotateZ] at orbit angle `a` (moving clockwise) and drift `k`. */
+const orbitPose = (a: number, k: number): [number, number, number] => [
+  PITCH - TILT * k * Math.cos(a),
+  -YAW * k * Math.sin(a),
+  -LEAN * k * Math.cos(a),
+];
 
 interface HeroCrewSequenceProps {
   /** Reduced motion: a still line-up of the crew, no audio. */
@@ -56,9 +71,9 @@ interface HeroCrewSequenceProps {
 }
 
 /**
- * The AI-crew sequence (D-23, D-24, D-25), full viewport over a blurred page.
+ * The AI-crew sequence (D-23 to D-27), full viewport over a blurred page.
  *
- * Each crew member's 3D emblem flies out of the thunder button to the centre, sways
+ * Each crew member's 3D emblem (a render, see crewMarks.tsx) flies out of the thunder button to the centre, sways
  * there over its role, then a gust whips it off past the left edge. Then all three drift
  * round the centre like cars doing donuts, faster and faster, trailing tyre smoke, until
  * a centre button appears; pressing it blasts the smoke out, flings the emblems away
@@ -133,7 +148,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
     };
     const pose = (i: number, rx: number, ry: number, rz: number) => {
       const model = satModels[i];
-      if (model) model.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+      if (model) model.style.transform = `rotateZ(${rz.toFixed(1)}deg) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
     };
 
     const ready = () => {
@@ -175,7 +190,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
       if (!state.flings) {
         state.speed = Math.min(SPIN_MAX, state.speed + dt * SPIN_GAIN);
         state.angle += state.speed * dt;
-        const k = (state.speed - SPIN_START) / (SPIN_MAX - SPIN_START);
+        const k = drift(state.speed);
         state.radius = orbitRadius() * (0.86 + 0.14 * k);
         const c = centre();
         sats.forEach((_, i) => {
@@ -184,7 +199,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
           const x = out.x * state.radius;
           const y = out.y * state.radius;
           place(i, x, y);
-          pose(i, PITCH, ROLL * k, a * DEG + 90 + SLIP * k);
+          pose(i, ...orbitPose(a, k));
           smoke?.emit(i, { x: c.x + x, y: c.y + y }, { x: -out.y, y: out.x }, out, k, dt);
         });
         smoke?.step(dt);
@@ -219,7 +234,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
       sats.forEach((_, i) => {
         const a = (i * TAU) / sats.length;
         place(i, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86);
-        pose(i, PITCH, 0, a * DEG + 90);
+        pose(i, ...orbitPose(a, 0));
       });
       gsap.fromTo(sats, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, stagger: 0.06 });
       gsap.set(smokeCanvas, { autoAlpha: 1 });
@@ -238,19 +253,22 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
       sakuga.shockwave(c);
       smoke?.blast(c, state.radius);
       const speed = Math.max(window.innerWidth, window.innerHeight) * 0.95;
+      const k = drift(state.speed);
       state.flings = sats.map((_, i) => {
         const a = state.angle + (i * TAU) / sats.length;
         const fling = a + 0.35;
         const side = i % 2 === 0 ? 1 : -1;
+        const [rx, ry, rz] = orbitPose(a, k);
         return {
           x: Math.cos(a) * state.radius,
           y: Math.sin(a) * state.radius,
           vx: Math.cos(fling) * speed,
           vy: Math.sin(fling) * speed,
-          rx: PITCH,
-          ry: ROLL,
-          rz: a * DEG + 90 + SLIP,
-          spin: [side * 620, -side * 480, side * 360],
+          rx,
+          ry,
+          rz,
+          // The tumble is mostly a spin in the picture plane, so the renders never turn edge-on.
+          spin: [side * 40, -side * 50, side * 540],
           alpha: 1,
         };
       });
@@ -267,7 +285,21 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
       return r ? { x: from.x - (r.left + r.width / 2), y: from.y - (r.top + r.height / 2) } : { x: 0, y: 0 };
     });
 
-    const tl = gsap.timeline();
+    // The renders were fetched on the first tap, so they are normally here and the acts start
+    // at once. On a slow connection the acts wait for them, for at most RENDER_WAIT_MS.
+    const tl = gsap.timeline({ paused: true });
+    let cancelled = false;
+    const missing = acts
+      .map((act) => act.querySelector('img'))
+      .filter((img): img is HTMLImageElement => Boolean(img) && !img?.complete);
+    if (missing.length === 0) tl.play();
+    else
+      void Promise.race([
+        Promise.all(missing.map((img) => img.decode().catch(() => {}))),
+        new Promise((resolve) => window.setTimeout(resolve, RENDER_WAIT_MS)),
+      ]).then(() => {
+        if (!cancelled) tl.play();
+      });
     tl.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' }, 0);
     tl.call(() => {
       audio.playIgnite();
@@ -288,7 +320,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
         // Out of the thunder button: x and y on different eases, so the path curves in.
         .fromTo(tile, { x: launch[i].x, scale: 0.14, autoAlpha: 0 }, { x: 0, scale: 1, autoAlpha: 1, duration: ENTER, ease: 'power3.out' }, at)
         .fromTo(tile, { y: launch[i].y }, { y: 0, duration: ENTER, ease: 'power2.inOut' }, at)
-        .fromTo(model, { rotationY: -55, rotationX: 22 }, { rotationY: 28, rotationX: -8, duration: WHOOSH_AT, ease: 'sine.inOut' }, at)
+        .fromTo(model, { rotationY: -22, rotationX: 10 }, { rotationY: 20, rotationX: -4, duration: WHOOSH_AT, ease: 'sine.inOut' }, at)
         .call(() => {
           if (tile) sakuga.kira(tile);
         }, [], at + ENTER - 0.1)
@@ -310,6 +342,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
     tl.call(startOrbit, [], ORBIT_AT);
 
     state.stop = () => {
+      cancelled = true;
       tl.kill();
       gsap.ticker.remove(tick);
       gsap.killTweensOf(finish);
@@ -346,11 +379,9 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
     <div className="mx-auto w-full max-w-3xl text-center">
       <Dialog.Title className="font-mono text-xs uppercase tracking-[0.22em] text-signal">AI crew</Dialog.Title>
       <ul className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-6">
-        {CREW.map(({ name, role, Shape }) => (
+        {CREW.map(({ name, role, src }) => (
           <li key={name} className="flex flex-col items-center">
-            <div className="[perspective:700px]">
-              <CrewModel Shape={Shape} className="h-24 w-24 [transform:rotateX(14deg)_rotateY(-24deg)]" />
-            </div>
+            <CrewMark src={src} className="h-24 w-24" />
             <p className="mt-5 text-2xl font-extrabold tracking-[-0.03em] text-paper">{role}</p>
             <p className="mt-1.5 font-mono text-xs uppercase tracking-[0.22em] text-signal">{name}</p>
           </li>
@@ -366,7 +397,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
       <div ref={backdropRef} aria-hidden="true" className="invisible absolute inset-0 bg-forest-dark/65 backdrop-blur-xl" />
       <canvas ref={smokeRef} aria-hidden="true" className="pointer-events-none invisible absolute inset-0 h-full w-full" />
 
-      {CREW.map(({ name, role, Shape }, i) => (
+      {CREW.map(({ name, role, src }, i) => (
         <div
           key={name}
           ref={(el) => {
@@ -377,7 +408,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
         >
           <div data-tile className="relative h-28 w-28 sm:h-36 sm:w-36">
             <div className="absolute inset-0 [perspective:700px]">
-              <CrewModel Shape={Shape} data-model className="h-full w-full" depth={18} layers={12} />
+              <CrewMark src={src} data-model />
             </div>
             <div className="absolute left-1/2 top-[104%] h-4 w-2/3 -translate-x-1/2 rounded-full bg-black/60 blur-md" />
           </div>
@@ -395,7 +426,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
       ))}
 
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0">
-        {CREW.map(({ name, Shape }, i) => (
+        {CREW.map(({ name, src }, i) => (
           <div
             key={name}
             ref={(el) => {
@@ -403,7 +434,7 @@ export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }:
             }}
             className="invisible absolute left-0 top-0 h-14 w-14 [perspective:500px]"
           >
-            <CrewModel Shape={Shape} data-model className="h-full w-full" depth={10} layers={8} />
+            <CrewMark src={src} data-model />
           </div>
         ))}
       </div>
