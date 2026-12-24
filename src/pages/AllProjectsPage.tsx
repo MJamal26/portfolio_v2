@@ -78,7 +78,7 @@ export function AllProjectsPage() {
           <div className="mt-10">
             <div
               aria-hidden="true"
-              className="grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] gap-6 px-3 pb-3 font-mono text-xs text-paper/50"
+              className="grid grid-cols-[4rem_minmax(0,1.5fr)_minmax(0,1fr)_5rem_minmax(0,1.5fr)_2.75rem] gap-6 px-3 pb-3 font-mono text-xs text-paper/55"
             >
               <span>#</span>
               <span>Project</span>

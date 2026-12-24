@@ -100,7 +100,7 @@ export function BentoCard({ children, className }: BentoCardProps) {
             <span
               data-bento-wash
               className="absolute left-0 top-0 will-change-transform"
-              style={{ width: WASH, height: WASH, background: 'radial-gradient(circle closest-side, rgba(31,110,82,0.15) 0%, rgba(31,110,82,0.05) 45%, transparent 72%)' }}
+              style={{ width: WASH, height: WASH, background: 'radial-gradient(circle closest-side, rgba(24,92,68,0.15) 0%, rgba(24,92,68,0.05) 45%, transparent 72%)' }}
             />
           </span>
           <span
@@ -111,7 +111,7 @@ export function BentoCard({ children, className }: BentoCardProps) {
             <span
               data-bento-ring
               className="absolute left-0 top-0 will-change-transform"
-              style={{ width: RING, height: RING, background: 'radial-gradient(circle closest-side, rgba(31,110,82,0.95) 0%, rgba(31,110,82,0.38) 45%, transparent 72%)' }}
+              style={{ width: RING, height: RING, background: 'radial-gradient(circle closest-side, rgba(24,92,68,0.95) 0%, rgba(24,92,68,0.38) 45%, transparent 72%)' }}
             />
           </span>
         </>

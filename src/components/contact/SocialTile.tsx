@@ -41,7 +41,7 @@ export function SocialTile({ link }: { link: SocialLink }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 [@media(hover:hover)]:group-hover:opacity-100"
         style={{
-          background: 'radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(31,110,82,0.12), transparent 65%)',
+          background: 'radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(24,92,68,0.12), transparent 65%)',
         }}
       />
       <span

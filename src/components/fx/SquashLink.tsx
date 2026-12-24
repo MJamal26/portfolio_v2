@@ -32,8 +32,8 @@ export function SquashLink({ href, children, icon: Icon = ArrowDownRight, tone =
       className={cn(
         'group inline-flex h-12 items-center gap-2.5 rounded-full pl-6 pr-5 text-[15px] font-semibold transition-shadow duration-300',
         tone === 'dark'
-          ? 'bg-signal text-forest-dark shadow-[0_1px_0_rgba(244,244,237,0.25)_inset,0_8px_24px_rgba(200,245,59,0.16)] hover:shadow-[0_1px_0_rgba(244,244,237,0.25)_inset,0_10px_32px_rgba(200,245,59,0.26)]'
-          : 'bg-signal-deep text-paper shadow-[0_1px_0_rgba(244,244,237,0.18)_inset,0_8px_24px_rgba(31,110,82,0.18)] hover:shadow-[0_1px_0_rgba(244,244,237,0.18)_inset,0_10px_32px_rgba(31,110,82,0.28)]',
+          ? 'bg-signal text-forest-dark shadow-[0_1px_0_rgba(223,227,218,0.25)_inset,0_8px_24px_rgba(200,245,59,0.16)] hover:shadow-[0_1px_0_rgba(223,227,218,0.25)_inset,0_10px_32px_rgba(200,245,59,0.26)]'
+          : 'bg-signal-deep text-paper shadow-[0_1px_0_rgba(223,227,218,0.18)_inset,0_8px_24px_rgba(24,92,68,0.18)] hover:shadow-[0_1px_0_rgba(223,227,218,0.18)_inset,0_10px_32px_rgba(24,92,68,0.28)]',
         className,
       )}
     >

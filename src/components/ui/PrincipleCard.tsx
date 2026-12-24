@@ -149,7 +149,7 @@ export function PrincipleCard({ principle, index }: PrincipleCardProps) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-ink/[0.12] bg-paper">
       {/* 1. Matrix header */}
-      <div ref={headerRef} data-principle-matrix className="relative h-36 overflow-hidden border-b border-ink/10 bg-[#e6eae0] transition-[opacity,filter] duration-300">
+      <div ref={headerRef} data-principle-matrix className="relative h-36 overflow-hidden border-b border-ink/10 bg-paper-raised transition-[opacity,filter] duration-300">
         <p
           ref={matrixRef}
           aria-hidden="true"

@@ -27,8 +27,8 @@ interface Palette {
 }
 
 const PALETTES: Record<'dark' | 'light', Palette> = {
-  dark: { ink: '#f4f4ed', shade: '#23332b', accent: '#c8f53b' },
-  light: { ink: '#111714', shade: '#d6ded2', accent: '#1f6e52' },
+  dark: { ink: '#dfe3da', shade: '#23332b', accent: '#c8f53b' },
+  light: { ink: '#111714', shade: '#c5cdc0', accent: '#185c44' },
 };
 
 const DRAWINGS_PER_SECOND = 12;

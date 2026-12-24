@@ -152,7 +152,7 @@ uniform float uPortraitMix;    // 0 = the <img> underneath shows, 1 = this canva
 uniform float uWave;           // 0…1: the alter-ego sweep
 uniform float uHalftone;       // 1 in Sakuga mode
 
-const vec3 PAPER = vec3(0.957, 0.957, 0.929);
+const vec3 PAPER = vec3(0.875, 0.890, 0.855); // #dfe3da (D-29)
 const vec3 SIGNAL = vec3(0.784, 0.961, 0.231);
 const vec3 DEEP = vec3(0.122, 0.431, 0.322);
 const vec3 NIGHT = vec3(0.043, 0.086, 0.063);

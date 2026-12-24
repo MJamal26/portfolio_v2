@@ -169,7 +169,7 @@ export function createCrewSmoke(canvas: HTMLCanvasElement): CrewSmoke | null {
       ctx.lineJoin = 'round';
       for (const track of tracks) {
         for (let j = 1; j < track.length; j++) {
-          ctx.strokeStyle = `rgba(244,244,237,${((j / track.length) * 0.09).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(223,227,218,${((j / track.length) * 0.09).toFixed(3)})`;
           ctx.lineWidth = 5;
           ctx.beginPath();
           ctx.moveTo(track[j - 1].x, track[j - 1].y);

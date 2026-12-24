@@ -23,23 +23,24 @@ module.exports = {
           mid: "#151e19", // elevated dark surface
           light: "#2a3a34",
         },
-        // Light surfaces:
+        // Light surfaces. D-29 "Misty Sage": softer than the old #f4f4ed / #eaeae0, which glared
+        // after a dark band. Also the light text colour on dark surfaces.
         paper: {
-          DEFAULT: "#f4f4ed",
-          raised: "#eaeae0",
+          DEFAULT: "#dfe3da",
+          raised: "#d4d9ce",
         },
         ink: "#111714",
         // Single accent: `signal` on dark surfaces, `signal-deep` on light ones.
         signal: {
           DEFAULT: "#c8f53b",
-          deep: "#1f6e52",
+          deep: "#185c44", // D-29: darker, to keep AA on the softer paper
         },
         // D-03 bans pure #fff/#000: every white/black utility (and its /opacity
         // variants) resolves to the palette instead, including in shadcn ui.
-        white: "#f4f4ed",
+        white: "#dfe3da",
         black: "#0d1310",
         // Legacy names, re-pointed at the new palette until P2/P3 replace them.
-        offwhite: "#eaeae0",
+        offwhite: "#d4d9ce",
         softblack: "#111714",
         primary: {
           DEFAULT: "hsl(var(--primary))",

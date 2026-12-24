@@ -4,36 +4,36 @@
 
 @layer base {
   :root {
-    /* D-03 palette */
+    /* D-03 palette; paper, paper-raised and signal-deep from D-29 (Misty Sage) */
     --canvas: #0d1310;
     --canvas-raised: #151e19;
-    --paper: #f4f4ed;
-    --paper-raised: #eaeae0;
+    --paper: #dfe3da;
+    --paper-raised: #d4d9ce;
     --ink: #111714;
     --signal: #c8f53b;
-    --signal-deep: #1f6e52;
+    --signal-deep: #185c44;
 
     /* Accent used by focus rings and selection; light surfaces switch it to --signal-deep. */
     --accent-on-surface: var(--signal);
 
     /* shadcn/ui tokens (HSL channels), mapped onto the palette */
     --background: 150 19% 6%; /* #0d1310 */
-    --foreground: 60 24% 94%; /* #f4f4ed */
+    --foreground: 87 14% 87%; /* #dfe3da */
     --card: 150 15% 10%;
-    --card-foreground: 60 24% 94%;
+    --card-foreground: 87 14% 87%;
     --popover: 150 19% 6%;
-    --popover-foreground: 60 24% 94%;
-    --primary: 60 24% 94%;
+    --popover-foreground: 87 14% 87%;
+    --primary: 87 14% 87%;
     --primary-foreground: 150 19% 6%;
     --secondary: 150 8% 15%;
-    --secondary-foreground: 60 24% 94%;
+    --secondary-foreground: 87 14% 87%;
     --muted: 150 8% 18%;
     --muted-foreground: 60 6% 68%;
     --accent: 75 90% 60%; /* #c8f53b */
     --accent-foreground: 150 19% 6%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 60 24% 94% / 0.1;
+    --border: 87 14% 87% / 0.1;
     --input: 150 8% 15%;
     --ring: 75 90% 60%;
     --radius: 0.5rem;
@@ -115,7 +115,7 @@
   /* Subtle themed scrollbar. The gutter stays reserved while an overlay locks scrolling
      (loader, menu, sheets), so the page never slides sideways when the lock lifts. */
   html {
-    scrollbar-color: rgba(244, 244, 237, 0.2) var(--canvas);
+    scrollbar-color: rgba(223, 227, 218, 0.2) var(--canvas);
     scrollbar-gutter: stable;
   }
 
@@ -129,12 +129,12 @@
     }
 
     ::-webkit-scrollbar-thumb {
-      background: rgba(244, 244, 237, 0.2);
+      background: rgba(223, 227, 218, 0.2);
       border-radius: 4px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: rgba(244, 244, 237, 0.3);
+      background: rgba(223, 227, 218, 0.3);
     }
   }
 }

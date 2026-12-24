@@ -31,7 +31,7 @@ export function HeroContours({ className }: { className?: string }) {
         <path
           key={d}
           d={d}
-          stroke="#f4f4ed"
+          stroke="#dfe3da"
           strokeOpacity={i % 4 === 3 ? 0.09 : 0.05}
           strokeWidth={1}
           vectorEffect="non-scaling-stroke"

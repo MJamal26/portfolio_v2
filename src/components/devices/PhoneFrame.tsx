@@ -20,7 +20,7 @@ export function PhoneFrame({ label, children, className }: PhoneFrameProps) {
       aria-label={label}
       className={cn(
         'relative aspect-[9/19] rounded-[16%/7.5%] bg-gradient-to-b from-[#3d4d45] via-forest-light to-[#3d4d45] p-[1.4%]',
-        'shadow-[0_30px_60px_-20px_rgba(13,19,16,0.55),0_0_0_1px_rgba(244,244,237,0.06)]',
+        'shadow-[0_30px_60px_-20px_rgba(13,19,16,0.55),0_0_0_1px_rgba(223,227,218,0.06)]',
         className,
       )}
     >

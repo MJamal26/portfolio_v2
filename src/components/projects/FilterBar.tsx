@@ -68,7 +68,7 @@ export function FilterBar({ value, onChange, className }: FilterBarProps) {
                 />
               )}
               <span className="relative">{option.label}</span>
-              <span className="relative font-mono text-xs font-normal tabular-nums opacity-70">
+              <span className="relative font-mono text-xs font-normal tabular-nums opacity-80">
                 [{String(count).padStart(2, '0')}]
               </span>
             </button>

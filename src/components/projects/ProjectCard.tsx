@@ -159,7 +159,7 @@ export function ProjectCard({ project, onOpen, layout = 'stacked', headingLevel 
                 style={{
                   width: GLARE,
                   height: GLARE,
-                  background: 'radial-gradient(circle closest-side, rgba(244,244,237,0.07), transparent)',
+                  background: 'radial-gradient(circle closest-side, rgba(223,227,218,0.07), transparent)',
                 }}
               />
             </span>
@@ -175,7 +175,7 @@ export function ProjectCard({ project, onOpen, layout = 'stacked', headingLevel 
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(rgba(244,244,237,0.06)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,#000,transparent_85%)]"
+            className="absolute inset-0 bg-[radial-gradient(rgba(223,227,218,0.06)_1px,transparent_1px)] [background-size:18px_18px] [mask-image:linear-gradient(to_bottom,#000,transparent_85%)]"
           />
           {BRACKETS.map((place) => (
             <span

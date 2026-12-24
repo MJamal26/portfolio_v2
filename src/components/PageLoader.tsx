@@ -280,7 +280,7 @@ export default function PageLoader() {
         <div className="pointer-events-none absolute inset-x-0 bottom-1/2 flex justify-center pb-7">
           <svg data-mono viewBox="0 0 132 68" className="w-[clamp(132px,18vw,200px)] overflow-visible text-paper" fill="none">
             {MONOGRAM.map((d) => (
-              <path key={`ghost-${d}`} d={d} stroke="#f4f4ed" strokeOpacity={0.12} strokeWidth={4} />
+              <path key={`ghost-${d}`} d={d} stroke="#dfe3da" strokeOpacity={0.12} strokeWidth={4} />
             ))}
             {MONOGRAM.map((d) => (
               <path

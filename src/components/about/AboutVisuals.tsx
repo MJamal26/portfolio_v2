@@ -28,7 +28,7 @@ export function WebVisual() {
         19.2 · TS
       </span>
       <div className="absolute inset-0 rounded-lg border border-ink/30 bg-paper shadow-sm">
-        <span className="absolute left-2 top-1 font-mono text-[10px] text-ink/60">&lt;App /&gt;</span>
+        <span className="absolute left-2 top-1 font-mono text-[10px] text-ink/65">&lt;App /&gt;</span>
         {blocks.map((place, i) => (
           <span
             key={place}
@@ -137,7 +137,7 @@ export function PipelineVisual() {
       <Box x={108} y={70} w={64} label="FastAPI" api />
       <Box x={232} y={42} w={44} label="DB" />
       <g
-        className={`${SNAP} [transition-property:filter,opacity] [@media(hover:hover)]:motion-safe:opacity-60 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-hover/card:[filter:drop-shadow(0_0_7px_rgba(31,110,82,0.6))]`}
+        className={`${SNAP} [transition-property:filter,opacity] [@media(hover:hover)]:motion-safe:opacity-60 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-hover/card:[filter:drop-shadow(0_0_7px_rgba(24,92,68,0.6))]`}
       >
         <rect x={214} y={88} width={62} height={20} rx={10} className="fill-forest-dark" />
         <circle cx={226} cy={98} r={3} className="fill-signal" />

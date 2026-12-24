@@ -210,7 +210,7 @@ export function StackDiagram({ className }: { className?: string }) {
           ? `${tech[active].name} → ${[...trace.nodes].filter((id) => id !== active).map((id) => tech[id].name).join(' · ')}`
           : ''}
       </p>
-      <p className="mt-1 text-center font-mono text-xs text-ink/60">
+      <p className="mt-1 text-center font-mono text-xs text-ink/65">
         {canHover ? 'Hover or tap a node to trace' : 'Tap a node to trace'}
       </p>
       <p className="sr-only" role="status" aria-live="polite">

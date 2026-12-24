@@ -31,7 +31,7 @@ function TabBar({ items, active }: { items: string[]; active: number }) {
   return (
     <div className="mt-auto flex justify-around border-t border-ink/10 bg-paper px-[1em] pb-[1.3em] pt-[0.7em] text-[0.68em]">
       {items.map((item, i) => (
-        <span key={item} className={`flex flex-col items-center gap-[0.35em] ${i === active ? 'font-bold text-signal-deep' : 'text-ink/50'}`}>
+        <span key={item} className={`flex flex-col items-center gap-[0.35em] ${i === active ? 'font-bold text-signal-deep' : 'text-ink/65'}`}>
           <span className={`h-[0.5em] w-[0.5em] rounded-full ${i === active ? 'bg-signal-deep' : 'bg-ink/25'}`} />
           {item}
         </span>
@@ -51,7 +51,7 @@ export function SelfSyncScreen() {
     <div aria-hidden="true" className="flex h-full flex-col bg-paper text-[5.4cqw] leading-tight text-ink">
       <StatusBar />
       <div className="px-[1.4em] pt-[1.1em]">
-        <p className="text-[0.72em] text-ink/55">Today</p>
+        <p className="text-[0.72em] text-ink/65">Today</p>
         <p className="text-[1.45em] font-extrabold tracking-[-0.03em]">Food scan</p>
       </div>
       <div className="relative mx-[1.4em] mt-[0.8em] grid aspect-[5/4] place-items-center overflow-hidden rounded-[1.1em] bg-forest-dark">
@@ -155,7 +155,7 @@ export function SafeCommuteScreen() {
       </div>
       <div className="rounded-t-[1.3em] bg-paper px-[1.4em] pb-[1.6em] pt-[0.7em] shadow-[0_-0.4em_1.2em_rgba(17,23,20,0.12)]">
         <span className="mx-auto block h-[0.3em] w-[2.6em] rounded-full bg-ink/15" />
-        <p className="mt-[0.8em] text-[0.7em] text-ink/55">Your commute</p>
+        <p className="mt-[0.8em] text-[0.7em] text-ink/65">Your commute</p>
         <div className="mt-[0.15em] flex items-baseline justify-between">
           <span className="text-[1.3em] font-extrabold tracking-[-0.02em]">On route</span>
           <span className="text-[0.95em] font-bold tabular-nums text-signal-deep">12 min</span>
@@ -165,11 +165,11 @@ export function SafeCommuteScreen() {
         </div>
         <div className="mt-[0.9em] flex gap-[0.6em] text-[0.68em]">
           <span className="flex-1 rounded-[0.8em] bg-paper-raised px-[0.8em] py-[0.6em]">
-            <span className="block text-ink/55">From</span>
+            <span className="block text-ink/65">From</span>
             <span className="font-semibold">Home</span>
           </span>
           <span className="flex-1 rounded-[0.8em] bg-paper-raised px-[0.8em] py-[0.6em]">
-            <span className="block text-ink/55">To</span>
+            <span className="block text-ink/65">To</span>
             <span className="font-semibold">Office</span>
           </span>
         </div>
@@ -236,7 +236,7 @@ export function StorefrontScreen() {
     <div aria-hidden="true" className="flex h-full flex-col bg-paper text-[1.9cqw] leading-tight text-ink">
       <div className="flex items-center gap-[1.2em] border-b border-ink/10 px-[1.6em] py-[0.9em]">
         <span className="text-[1.15em] font-extrabold tracking-[-0.03em]">Storefront</span>
-        <span className="flex flex-1 items-center gap-[0.5em] rounded-full bg-paper-raised px-[0.9em] py-[0.45em] text-ink/50">
+        <span className="flex flex-1 items-center gap-[0.5em] rounded-full bg-paper-raised px-[0.9em] py-[0.45em] text-ink/65">
           <Search className="h-[1em] w-[1em]" strokeWidth={2} />
           <span className="preview-anim -mr-[0.3em] h-[1.1em] w-px bg-ink/70 opacity-0 [--preview-anim:caret-blink_1s_linear_infinite]" />
           Search products
