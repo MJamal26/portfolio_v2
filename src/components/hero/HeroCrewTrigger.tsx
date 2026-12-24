@@ -19,7 +19,7 @@ const HOLD_DELAY_MS = 220;
 /** A click this soon after a hold ends belongs to that press (touch sends it a little later). */
 const HOLD_CLICK_MS = 450;
 
-type Run = 'cinema' | 'calm';
+type Run = { kind: 'cinema' | 'calm'; origin: { x: number; y: number } | null };
 
 /**
  * The hero's thunder button (D-23). Five quick taps fill its ring and start the AI-crew
@@ -91,10 +91,12 @@ export function HeroCrewTrigger({ className }: { className?: string }) {
     );
   };
 
-  const start = (kind: Run) => {
+  const start = (kind: Run['kind']) => {
     cancelHold();
     setCharge(TAPS);
-    setRun(kind);
+    // The emblems fly out of the button, so the sequence needs where it is on screen.
+    const r = buttonRef.current?.getBoundingClientRect();
+    setRun({ kind, origin: r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null });
   };
 
   const onClick = () => {
@@ -213,7 +215,7 @@ export function HeroCrewTrigger({ className }: { className?: string }) {
 
       {run && (
         <Suspense fallback={null}>
-          <HeroCrewSequence calm={run === 'calm'} onClose={onClose} returnFocus={returnFocus} />
+          <HeroCrewSequence calm={run.kind === 'calm'} origin={run.origin} onClose={onClose} returnFocus={returnFocus} />
         </Suspense>
       )}
     </>

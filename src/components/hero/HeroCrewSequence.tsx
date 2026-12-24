@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX, X } from 'lucide-react';
 import { gsap } from '@/lib/gsap';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { audioOutput, closeAudio, getSoundOn, setSoundOn, subscribeSound } from '@/lib/crewSound';
 import * as audio from '@/lib/crewAudio';
 import { sakuga } from '@/lib/sakugaFx';
 import { CREW } from '@/components/hero/crew';
+import { CrewModel } from '@/components/hero/crewMarks';
+import { createCrewSmoke, type CrewSmoke } from '@/components/hero/crewSmoke';
 import { cn } from '@/lib/utils';
 
-/** Seconds: when the first crew member enters, and how long each one holds the stage. */
+/** Seconds: when the first crew member enters, the flight in, and when the gust takes them. */
 const FIRST_ACT = 0.35;
 const ACT = 2.3;
+const ENTER = 0.62;
 const WHOOSH_AT = 1.85;
 const ORBIT_AT = FIRST_ACT + CREW.length * ACT;
 /** Orbit speed in rad/s: start, the point the centre button appears, top speed; and the gain per second. */
@@ -19,47 +22,52 @@ const SPIN_START = 1.6;
 const SPIN_READY = 7.8;
 const SPIN_MAX = 8.8;
 const SPIN_GAIN = 3.1;
+/** Drift pose at top speed, in degrees: the nose turned in past the direction of travel, and the roll. */
+const SLIP = 28;
+const ROLL = -18;
+const PITCH = 30;
 const TAU = Math.PI * 2;
+const DEG = 180 / Math.PI;
 
 type Phase = 'acts' | 'orbit' | 'ready' | 'scatter';
+type Point = { x: number; y: number };
 
 interface Fling {
   x: number;
   y: number;
   vx: number;
   vy: number;
-  rot: number;
-  vrot: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  spin: [number, number, number];
   alpha: number;
 }
 
 const orbitRadius = () => Math.min(115, window.innerWidth * 0.29);
-const centre = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
-
-/** An SVG arc around the viewport centre, from angle a0 to a1 (a1 > a0, under half a turn). */
-function arc(r: number, a0: number, a1: number) {
-  const { x, y } = centre();
-  const p = (a: number) => `${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`;
-  return `M ${p(a0)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${p(a1)}`;
-}
 
 interface HeroCrewSequenceProps {
   /** Reduced motion: a still line-up of the crew, no audio. */
   calm: boolean;
+  /** Centre of the thunder button, in viewport px: where each emblem flies out from. */
+  origin: Point | null;
   onClose: () => void;
   returnFocus: () => void;
 }
 
 /**
- * The AI-crew sequence (D-23), full viewport over a blurred page. No modal box: the
- * crew members enter one by one (ChatGPT, Antigravity, Claude), each blown away by a
- * gust, then all three orbit the centre faster and faster until a centre button
- * appears. Pressing it scatters them and the page comes back.
+ * The AI-crew sequence (D-23, D-24, D-25), full viewport over a blurred page.
  *
- * Sound on/off and Skip (or Esc) are always available. Sakuga effects paint on their
- * own canvas above this layer (z-80 over z-65).
+ * Each crew member's 3D emblem flies out of the thunder button to the centre, sways
+ * there over its role, then a gust whips it off past the left edge. Then all three drift
+ * round the centre like cars doing donuts, faster and faster, trailing tyre smoke, until
+ * a centre button appears; pressing it blasts the smoke out, flings the emblems away
+ * and brings the page back.
+ *
+ * Sound and Skip (or Esc) are always available. Sakuga effects paint on their own canvas
+ * above this layer (z-80 over z-65); the smoke canvas sits behind the emblems.
  */
-export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCrewSequenceProps) {
+export default function HeroCrewSequence({ calm, origin, onClose, returnFocus }: HeroCrewSequenceProps) {
   useScrollLock(true);
   const soundOn = useSyncExternalStore(subscribeSound, getSoundOn, () => true);
   const [phase, setPhase] = useState<Phase>('acts');
@@ -74,11 +82,9 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
     setStage(el);
   }, []);
   const backdropRef = useRef<HTMLDivElement>(null);
+  const smokeRef = useRef<HTMLCanvasElement>(null);
   const actRefs = useRef<(HTMLDivElement | null)[]>([]);
   const satRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const trailRefs = useRef<(SVGPathElement | null)[]>([]);
-  const trailsRef = useRef<SVGSVGElement>(null);
-  const ringRef = useRef<HTMLDivElement>(null);
   const tapRef = useRef<HTMLButtonElement>(null);
   const haloRef = useRef<HTMLSpanElement>(null);
   /** The centre button's action, set by the sequence effect. */
@@ -107,19 +113,27 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
     if (calm || !stage) return;
     const state = run.current;
     const backdrop = backdropRef.current;
-    const ring = ringRef.current;
+    const smokeCanvas = smokeRef.current;
     const tap = tapRef.current;
     const halo = haloRef.current;
-    const trailLayer = trailsRef.current;
     const acts = actRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
     const sats = satRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
-    const trails = trailRefs.current.filter((el): el is SVGPathElement => Boolean(el));
-    const tiles = sats.map((sat) => sat.firstElementChild);
+    const satModels = sats.map((sat) => sat.querySelector<HTMLElement>('[data-model]'));
+    const smoke: CrewSmoke | null = smokeCanvas ? createCrewSmoke(smokeCanvas) : null;
     let pulse: gsap.core.Tween | null = null;
     let haloPulse: gsap.core.Tween | null = null;
+    // The stage's centre, not the window's: the window's width includes any scrollbar.
+    const centre = (): Point => {
+      const r = stage.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
 
-    const place = (i: number, x: number, y: number, extra = '') => {
-      sats[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)${extra}`;
+    const place = (i: number, x: number, y: number) => {
+      sats[i].style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    };
+    const pose = (i: number, rx: number, ry: number, rz: number) => {
+      const model = satModels[i];
+      if (model) model.style.transform = `rotateX(${rx.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
     };
 
     const ready = () => {
@@ -163,30 +177,35 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
         state.angle += state.speed * dt;
         const k = (state.speed - SPIN_START) / (SPIN_MAX - SPIN_START);
         state.radius = orbitRadius() * (0.86 + 0.14 * k);
-        const trail = 0.55 * Math.min(1, (state.speed - 1.5) / 6.5);
+        const c = centre();
         sats.forEach((_, i) => {
           const a = state.angle + (i * TAU) / sats.length;
-          place(i, Math.cos(a) * state.radius, Math.sin(a) * state.radius);
-          trails[i]?.setAttribute('d', trail > 0.05 ? arc(state.radius, a - trail, a) : '');
+          const out = { x: Math.cos(a), y: Math.sin(a) };
+          const x = out.x * state.radius;
+          const y = out.y * state.radius;
+          place(i, x, y);
+          pose(i, PITCH, ROLL * k, a * DEG + 90 + SLIP * k);
+          smoke?.emit(i, { x: c.x + x, y: c.y + y }, { x: -out.y, y: out.x }, out, k, dt);
         });
-        if (trailLayer) trailLayer.style.opacity = String(Math.min(1, k * 1.4) * 0.75);
+        smoke?.step(dt);
         if (state.speed >= SPIN_READY && state.orbiting) {
           state.orbiting = false;
           ready();
         }
         return;
       }
-      let visible = false;
       state.flings.forEach((f, i) => {
         f.x += f.vx * dt;
         f.y += f.vy * dt;
-        f.rot += f.vrot * dt;
-        f.alpha = Math.max(0, f.alpha - dt * 1.9);
-        place(i, f.x, f.y, ` rotate(${f.rot.toFixed(0)}deg) scale(${(0.75 + f.alpha * 0.45).toFixed(2)})`);
+        f.rx += f.spin[0] * dt;
+        f.ry += f.spin[1] * dt;
+        f.rz += f.spin[2] * dt;
+        f.alpha = Math.max(0, f.alpha - dt * 1.7);
+        place(i, f.x, f.y);
+        pose(i, f.rx, f.ry, f.rz);
         sats[i].style.opacity = String(f.alpha);
-        if (f.alpha > 0.01) visible = true;
       });
-      if (!visible) gsap.ticker.remove(tick);
+      smoke?.step(dt);
     }
 
     const startOrbit = () => {
@@ -194,17 +213,16 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
       setBeat(CREW.length);
       setAnnouncement('The crew, in orbit.');
       const r = orbitRadius();
-      if (ring) Object.assign(ring.style, { width: `${r * 2}px`, height: `${r * 2}px` });
       state.angle = 0;
       state.speed = SPIN_START;
       state.orbiting = true;
       sats.forEach((_, i) => {
         const a = (i * TAU) / sats.length;
         place(i, Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86);
+        pose(i, PITCH, 0, a * DEG + 90);
       });
-      gsap.set(sats, { autoAlpha: 1 });
-      gsap.fromTo(tiles, { scale: 0.4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.4, ease: 'back.out(1.7)', stagger: 0.06 });
-      gsap.fromTo(ring, { autoAlpha: 0, scale: 0.8 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'power2.out' });
+      gsap.fromTo(sats, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, stagger: 0.06 });
+      gsap.set(smokeCanvas, { autoAlpha: 1 });
       audio.startOrbitHum();
       gsap.ticker.add(tick);
     };
@@ -216,27 +234,38 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
       pulse?.kill();
       haloPulse?.kill();
       audio.playScatter();
-      sakuga.shockwave(centre());
+      const c = centre();
+      sakuga.shockwave(c);
+      smoke?.blast(c, state.radius);
       const speed = Math.max(window.innerWidth, window.innerHeight) * 0.95;
       state.flings = sats.map((_, i) => {
         const a = state.angle + (i * TAU) / sats.length;
         const fling = a + 0.35;
+        const side = i % 2 === 0 ? 1 : -1;
         return {
           x: Math.cos(a) * state.radius,
           y: Math.sin(a) * state.radius,
           vx: Math.cos(fling) * speed,
           vy: Math.sin(fling) * speed,
-          rot: 0,
-          vrot: (i % 2 === 0 ? 1 : -1) * 520,
+          rx: PITCH,
+          ry: ROLL,
+          rz: a * DEG + 90 + SLIP,
+          spin: [side * 620, -side * 480, side * 360],
           alpha: 1,
         };
       });
       stage.focus({ preventScroll: true });
       gsap.to(tap, { scale: 1.5, autoAlpha: 0, duration: 0.3, ease: 'power2.out' });
-      gsap.to([trailLayer, ring], { autoAlpha: 0, duration: 0.2 });
-      gsap.to(backdrop, { autoAlpha: 0, duration: 0.55, ease: 'power2.inOut', delay: 0.05 });
-      gsap.delayedCall(0.68, finish);
+      gsap.to([backdrop, smokeCanvas], { autoAlpha: 0, duration: 0.6, ease: 'power2.inOut', delay: 0.08 });
+      gsap.delayedCall(0.72, finish);
     };
+
+    // Each emblem's resting centre, measured before anything moves (the acts are laid out, only hidden).
+    const from = origin ?? { x: window.innerWidth - 64, y: 120 };
+    const launch = acts.map((act) => {
+      const r = act.querySelector('[data-tile]')?.getBoundingClientRect();
+      return r ? { x: from.x - (r.left + r.width / 2), y: from.y - (r.top + r.height / 2) } : { x: 0, y: 0 };
+    });
 
     const tl = gsap.timeline();
     tl.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, ease: 'power2.out' }, 0);
@@ -247,6 +276,7 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
     CREW.forEach((member, i) => {
       const act = acts[i];
       const tile = act.querySelector('[data-tile]');
+      const model = act.querySelector('[data-model]');
       const lines = act.querySelectorAll('[data-line]');
       const at = FIRST_ACT + i * ACT;
       tl.set(act, { autoAlpha: 1 }, at)
@@ -255,28 +285,27 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
           setAnnouncement(`${member.name}, ${member.role}`);
           audio.playReveal(member.note);
         }, [], at)
-        .fromTo(
-          tile,
-          { scale: 0.42, y: 22, autoAlpha: 0, filter: 'blur(8px)' },
-          { scale: 1, y: 0, autoAlpha: 1, filter: 'blur(0px)', duration: 0.52, ease: 'back.out(1.6)' },
-          at,
-        )
+        // Out of the thunder button: x and y on different eases, so the path curves in.
+        .fromTo(tile, { x: launch[i].x, scale: 0.14, autoAlpha: 0 }, { x: 0, scale: 1, autoAlpha: 1, duration: ENTER, ease: 'power3.out' }, at)
+        .fromTo(tile, { y: launch[i].y }, { y: 0, duration: ENTER, ease: 'power2.inOut' }, at)
+        .fromTo(model, { rotationY: -55, rotationX: 22 }, { rotationY: 28, rotationX: -8, duration: WHOOSH_AT, ease: 'sine.inOut' }, at)
         .call(() => {
           if (tile) sakuga.kira(tile);
-        }, [], at + 0.3)
-        .fromTo(lines, { yPercent: 105, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.48, ease: 'power3.out', stagger: 0.06 }, at + 0.14)
+        }, [], at + ENTER - 0.1)
+        .fromTo(lines, { yPercent: 105, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.48, ease: 'power3.out', stagger: 0.06 }, at + 0.3)
         .call(() => {
           audio.playWhoosh();
-          if (tile) sakuga.whoosh(tile);
+          if (tile) sakuga.whoosh(tile, -1);
         }, [], at + WHOOSH_AT)
+        // The gust: a small wind-up to the right, then all the way off the left edge.
         .to(tile, {
           keyframes: [
-            { x: -18, scaleX: 1.12, skewX: 8, duration: 0.12, ease: 'power1.out' },
-            { x: 260, scaleX: 1.55, skewX: -18, autoAlpha: 0, filter: 'blur(8px)', duration: 0.26, ease: 'power2.in' },
+            { x: 18, scaleX: 1.08, skewX: -6, duration: 0.12, ease: 'power1.out' },
+            { x: () => -window.innerWidth * 0.65, scaleX: 1.5, skewX: 16, autoAlpha: 0, filter: 'blur(6px)', duration: 0.32, ease: 'power2.in' },
           ],
         }, at + WHOOSH_AT)
-        .to(lines, { x: 40, autoAlpha: 0, duration: 0.25, ease: 'power2.in' }, at + WHOOSH_AT)
-        .set(act, { autoAlpha: 0 }, at + WHOOSH_AT + 0.4);
+        .to(lines, { x: -40, autoAlpha: 0, duration: 0.25, ease: 'power2.in' }, at + WHOOSH_AT)
+        .set(act, { autoAlpha: 0 }, at + WHOOSH_AT + 0.46);
     });
     tl.call(startOrbit, [], ORBIT_AT);
 
@@ -292,13 +321,15 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
 
     return () => {
       state.stop();
-      gsap.killTweensOf([stage, backdrop, ...acts, ...tiles, ring, tap, halo, trailLayer]);
+      smoke?.dispose();
+      const parts = acts.flatMap((act) => [...act.querySelectorAll('[data-tile], [data-model], [data-line]')]);
+      gsap.killTweensOf([stage, backdrop, smokeCanvas, ...acts, ...parts, ...sats, tap, halo]);
       state.flings = null;
       state.orbiting = false;
       state.ready = false;
       scatterRef.current = () => {};
     };
-  }, [calm, onClose, stage]);
+  }, [calm, origin, onClose, stage]);
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -308,14 +339,17 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
     if (phase === 'orbit' || phase === 'ready') audio.startOrbitHum(0.4);
   };
 
+  const iconButton =
+    'grid h-11 w-11 place-items-center rounded-full border border-paper/15 bg-forest-dark/60 text-paper/80 transition-colors duration-200 hover:border-paper/30 hover:text-paper';
+
   const content = calm ? (
     <div className="mx-auto w-full max-w-3xl text-center">
       <Dialog.Title className="font-mono text-xs uppercase tracking-[0.22em] text-signal">AI crew</Dialog.Title>
       <ul className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-6">
-        {CREW.map(({ name, role, Mark }) => (
+        {CREW.map(({ name, role, Shape }) => (
           <li key={name} className="flex flex-col items-center">
-            <div className="grid h-24 w-24 place-items-center rounded-3xl border border-signal/40 bg-forest-dark/70">
-              <Mark className="h-16 w-16" />
+            <div className="[perspective:700px]">
+              <CrewModel Shape={Shape} className="h-24 w-24 [transform:rotateX(14deg)_rotateY(-24deg)]" />
             </div>
             <p className="mt-5 text-2xl font-extrabold tracking-[-0.03em] text-paper">{role}</p>
             <p className="mt-1.5 font-mono text-xs uppercase tracking-[0.22em] text-signal">{name}</p>
@@ -330,8 +364,9 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
     <>
       <Dialog.Title className="sr-only">AI crew</Dialog.Title>
       <div ref={backdropRef} aria-hidden="true" className="invisible absolute inset-0 bg-forest-dark/65 backdrop-blur-xl" />
+      <canvas ref={smokeRef} aria-hidden="true" className="pointer-events-none invisible absolute inset-0 h-full w-full" />
 
-      {CREW.map(({ name, role, Mark }, i) => (
+      {CREW.map(({ name, role, Shape }, i) => (
         <div
           key={name}
           ref={(el) => {
@@ -340,13 +375,13 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
           aria-hidden="true"
           className="invisible absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
         >
-          <div
-            data-tile
-            className="grid h-24 w-24 place-items-center rounded-3xl border border-signal/40 bg-forest-dark/70 shadow-[0_0_55px_rgba(200,245,59,0.22)] sm:h-28 sm:w-28"
-          >
-            <Mark className="h-16 w-16 sm:h-20 sm:w-20" />
+          <div data-tile className="relative h-28 w-28 sm:h-36 sm:w-36">
+            <div className="absolute inset-0 [perspective:700px]">
+              <CrewModel Shape={Shape} data-model className="h-full w-full" depth={18} layers={12} />
+            </div>
+            <div className="absolute left-1/2 top-[104%] h-4 w-2/3 -translate-x-1/2 rounded-full bg-black/60 blur-md" />
           </div>
-          <p className="mt-6 overflow-hidden pb-1">
+          <p className="mt-8 overflow-hidden pb-1">
             <span data-line className="block text-[clamp(1.75rem,6vw,3rem)] font-extrabold leading-tight tracking-[-0.03em] text-paper">
               {role}
             </span>
@@ -359,36 +394,16 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
         </div>
       ))}
 
-      <svg ref={trailsRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-0" fill="none">
-        {CREW.map(({ name }, i) => (
-          <path
-            key={name}
-            ref={(el) => {
-              trailRefs.current[i] = el;
-            }}
-            stroke="#c8f53b"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-          />
-        ))}
-      </svg>
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
-        <div ref={ringRef} className="invisible rounded-full border border-dashed border-signal/25" />
-      </div>
-
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0">
-        {CREW.map(({ name, Mark }, i) => (
+        {CREW.map(({ name, Shape }, i) => (
           <div
             key={name}
             ref={(el) => {
               satRefs.current[i] = el;
             }}
-            className="invisible absolute left-0 top-0"
+            className="invisible absolute left-0 top-0 h-14 w-14 [perspective:500px]"
           >
-            <div className="grid h-16 w-16 place-items-center rounded-2xl border border-signal/40 bg-forest-dark/80 shadow-[0_0_30px_rgba(200,245,59,0.25)]">
-              <Mark className="h-12 w-12" />
-            </div>
+            <CrewModel Shape={Shape} data-model className="h-full w-full" depth={10} layers={8} />
           </div>
         ))}
       </div>
@@ -431,22 +446,20 @@ export default function HeroCrewSequence({ calm, onClose, returnFocus }: HeroCre
       >
         <button
           type="button"
+          aria-label="Sound"
           aria-pressed={soundOn}
+          title={soundOn ? 'Mute' : 'Sound on'}
           onClick={toggleSound}
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-paper/15 bg-forest-dark/60 px-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/80 transition-colors duration-200 hover:border-paper/30 hover:text-paper"
+          className={iconButton}
         >
           {soundOn ? (
-            <Volume2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <Volume2 className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
           ) : (
-            <VolumeX className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            <VolumeX className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
           )}
-          Sound
         </button>
-        <Dialog.Close className="inline-flex h-11 items-center gap-2 rounded-full border border-paper/15 bg-forest-dark/60 px-4 font-mono text-xs uppercase tracking-[0.16em] text-paper/80 transition-colors duration-200 hover:border-paper/30 hover:text-paper">
-          Skip
-          <kbd aria-hidden="true" className="hidden rounded border border-paper/20 px-1.5 py-0.5 text-[10px] text-paper/60 [@media(hover:hover)]:inline">
-            Esc
-          </kbd>
+        <Dialog.Close aria-label="Skip" title="Skip (Esc)" className={iconButton}>
+          <X className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />
         </Dialog.Close>
       </div>
 

@@ -597,10 +597,11 @@ function ignite(target: Target) {
 }
 
 /**
- * The "whufff": a crew member is blown off to the right. Cel puffs drift and swell
- * behind it while three speed lines streak past; sakuga mode adds "ヒュッ!".
+ * The "whufff": a crew member is blown away, to the right (`dir` 1) or left (-1). Cel
+ * puffs drift and swell behind it while three speed lines streak past; sakuga mode
+ * adds "ヒュッ!".
  */
-function whoosh(target: Target) {
+function whoosh(target: Target, dir: 1 | -1 = 1) {
   const s = spot(target);
   const loud = mode === 'sakuga';
   const seed = newSeed();
@@ -616,7 +617,7 @@ function whoosh(target: Target) {
     c.globalAlpha = 1 - k * 0.85;
     for (const puff of puffs) {
       const path = new Path2D();
-      path.arc(s.x + puff.dx + e * size * puff.drift, s.y + puff.dy, size * puff.r * (0.6 + e * 0.9), 0, Math.PI * 2);
+      path.arc(s.x + dir * (puff.dx + e * size * puff.drift), s.y + puff.dy, size * puff.r * (0.6 + e * 0.9), 0, Math.PI * 2);
       cel(c, path, p, 2);
     }
     c.globalAlpha = 1;
@@ -624,15 +625,17 @@ function whoosh(target: Target) {
       const head = easeOut(Math.min(k / 0.5, 1));
       const tail = k < 0.35 ? 0 : easeOut((k - 0.35) / 0.65);
       if (head - tail < 0.02) return;
-      const x0 = s.x - size * 0.9;
       const length = size * 2.6;
       const y = s.y + offset * size;
+      // Along the travel direction: from just behind the target, `tail` … `head` of the way.
+      const a = s.x + dir * (-size * 0.9 + length * tail);
+      const b = s.x + dir * (-size * 0.9 + length * head);
       const band = new Path2D();
-      band.rect(x0 + length * tail, y - (i === 1 ? 2.5 : 1.5), length * (head - tail), i === 1 ? 5 : 3);
+      band.rect(Math.min(a, b), y - (i === 1 ? 2.5 : 1.5), Math.abs(b - a), i === 1 ? 5 : 3);
       c.fillStyle = i === 1 ? p.accent : p.ink;
       c.fill(band);
     });
-    if (loud) sfx(c, 'ヒュッ!', s.x + size * 0.9, s.y - size * 0.75, k, p, 24 * s.scale);
+    if (loud) sfx(c, 'ヒュッ!', s.x + dir * size * 0.9, s.y - size * 0.75, k, p, 24 * s.scale);
   });
 }
 

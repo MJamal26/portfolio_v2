@@ -118,41 +118,76 @@ export function playReveal(freq: number) {
   });
 }
 
-let hum: { ctx: AudioContext; osc: OscillatorNode; gain: GainNode } | null = null;
+let hum: { ctx: AudioContext; sources: AudioScheduledSourceNode[]; gain: GainNode } | null = null;
 
-/** The orbit's hum: a filtered saw that rises over `rise` seconds and holds. */
+/**
+ * The orbit (D-24): an engine note (filtered saw) climbing like rising RPM, a faint
+ * turbo whine above it, and the hiss of tyres sliding (looped noise through a band-pass)
+ * that swells with speed. All of it rises over `rise` seconds and holds.
+ */
 export function startOrbitHum(rise = 2.2) {
   stopOrbitHum();
   const output = audioOutput();
   if (!output) return;
   const { ctx, out } = output;
   const start = ctx.currentTime;
-  const osc = ctx.createOscillator();
+  const bus = ctx.createGain();
+  bus.gain.setValueAtTime(0.0001, start);
+  bus.gain.exponentialRampToValueAtTime(1, start + 0.5);
+  bus.connect(out);
+
+  const engine = ctx.createOscillator();
   const low = ctx.createBiquadFilter();
-  const gain = ctx.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(82, start);
-  osc.frequency.exponentialRampToValueAtTime(230, start + rise);
+  const engineGain = ctx.createGain();
+  engine.type = 'sawtooth';
+  engine.frequency.setValueAtTime(82, start);
+  engine.frequency.exponentialRampToValueAtTime(230, start + rise);
   low.type = 'lowpass';
   low.frequency.setValueAtTime(240, start);
   low.frequency.exponentialRampToValueAtTime(1300, start + rise);
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(0.12, start + 0.5);
-  osc.connect(low);
-  low.connect(gain);
-  gain.connect(out);
-  osc.start(start);
-  hum = { ctx, osc, gain };
+  engineGain.gain.value = 0.11;
+  engine.connect(low);
+  low.connect(engineGain);
+  engineGain.connect(bus);
+
+  const turbo = ctx.createOscillator();
+  const turboGain = ctx.createGain();
+  turbo.type = 'sine';
+  turbo.frequency.setValueAtTime(700, start);
+  turbo.frequency.exponentialRampToValueAtTime(2100, start + rise);
+  turboGain.gain.setValueAtTime(0.0001, start);
+  turboGain.gain.exponentialRampToValueAtTime(0.018, start + rise);
+  turbo.connect(turboGain);
+  turboGain.connect(bus);
+
+  const hiss = ctx.createBufferSource();
+  hiss.buffer = noise(ctx);
+  hiss.loop = true;
+  const band = ctx.createBiquadFilter();
+  band.type = 'bandpass';
+  band.Q.value = 0.8;
+  band.frequency.setValueAtTime(1800, start);
+  band.frequency.exponentialRampToValueAtTime(3400, start + rise);
+  const hissGain = ctx.createGain();
+  hissGain.gain.setValueAtTime(0.0001, start);
+  hissGain.gain.exponentialRampToValueAtTime(0.07, start + rise);
+  hiss.connect(band);
+  band.connect(hissGain);
+  hissGain.connect(bus);
+
+  const sources = [engine, turbo, hiss];
+  sources.forEach((source) => source.start(start));
+  hum = { ctx, sources, gain: bus };
 }
 
 export function stopOrbitHum() {
   if (!hum) return;
-  const { ctx, osc, gain } = hum;
+  const { ctx, sources, gain } = hum;
   hum = null;
   if (ctx.state === 'closed') return;
   try {
     gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.06);
-    osc.stop(ctx.currentTime + 0.25);
+    sources.forEach((source) => source.stop(ctx.currentTime + 0.25));
   } catch {
     // Already stopped.
   }

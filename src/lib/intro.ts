@@ -1,7 +1,9 @@
 /**
  * Intro state shared by the page loader and anything that should wait for it
- * (the hero entrance, the hero canvas). Decided once per page load:
- * the intro plays once per browser session and never under reduced motion.
+ * (the hero entrance, the hero canvas). Decided once per page load (D-25): the intro
+ * plays on every full load of the home page, including a refresh, and never on a direct
+ * load of /projects or under reduced motion. Moving between pages inside the app never
+ * replays it: the loader lives above the routes and decides only once.
  *
  * Replay ("Replay intro" in the footer):
  * 1. `replayIntro()` asks the loader to show again (`REQUEST_EVENT`).
@@ -11,21 +13,15 @@
  */
 import { MEDIA, matchesMedia } from '@/hooks/useSafeMotion';
 
-const SESSION_KEY = 'mj:intro-played';
 const DONE_EVENT = 'mj:intro-done';
 const REQUEST_EVENT = 'mj:intro-replay-request';
 const REPLAY_EVENT = 'mj:intro-replay';
 
-function alreadyPlayed(): boolean {
-  try {
-    return sessionStorage.getItem(SESSION_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
+/** Matched on the end of the path, so it holds wherever the site is deployed (`base: './'`). */
+const onProjectsPage = () => /\/projects\/?$/.test(window.location.pathname);
 
 let playing =
-  typeof window !== 'undefined' && !alreadyPlayed() && !matchesMedia(MEDIA.reducedMotion);
+  typeof window !== 'undefined' && !onProjectsPage() && !matchesMedia(MEDIA.reducedMotion);
 
 /** Whether the loader shows on this page load. Read once by `PageLoader`. */
 export const introPlaysOnLoad = playing;
@@ -37,11 +33,6 @@ export const isIntroPlaying = () => playing;
 export function finishIntro() {
   if (!playing) return;
   playing = false;
-  try {
-    sessionStorage.setItem(SESSION_KEY, '1');
-  } catch {
-    // Storage can be unavailable (some private modes); the intro just replays.
-  }
   window.dispatchEvent(new Event(DONE_EVENT));
 }
 

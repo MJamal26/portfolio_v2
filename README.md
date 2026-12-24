@@ -17,7 +17,7 @@ One long home page and a projects page:
 
 - **WebGL2 hero.** The portrait sits on a small fluid simulation and topographic contour lines. The cursor leaves a wake through it, and a toggle sweeps in an alternate portrait. The engine is hand-written (`src/components/hero/`): shaders compile in the background, the simulation sleeps when idle, and nothing draws while it is offscreen.
 - **Graceful fallbacks.** Phones, reduced motion, Save-Data and low-core devices get the static portrait and SVG contours, and never download the WebGL code. Any WebGL failure falls back the same way.
-- **Intro loader.** It draws an MJ monogram, plays once per browser session, and can be replayed from the footer.
+- **Intro loader.** It draws an MJ monogram on every load of the home page, can be skipped, and can be replayed from the footer.
 - **Sakuga FX.** An opt-in "Sakuga" mode (next to the default "Subtle") adds hand-drawn-style impact frames to a few interactions. They are drawn on one canvas that only runs while an effect is alive.
 - **Accessible by default.** Every animation respects `prefers-reduced-motion`. Hover-only effects are limited to real pointers, and focus rings follow the surface colour. Text meets WCAG AA contrast on both the dark and the light sections.
 - **Fast first load.** Fonts and tech icons are self-hosted. The portrait is served as responsive WebP. `/projects`, the project sheet and the hero canvas are lazy chunks.

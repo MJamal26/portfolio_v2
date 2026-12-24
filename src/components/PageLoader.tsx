@@ -70,7 +70,7 @@ function Shutter({ side }: { side: 'top' | 'bottom' }) {
 }
 
 /**
- * Intro loader (~1.75 s), once per browser session, never under reduced motion.
+ * Intro loader (~1.75 s) on every full load of the home page, never under reduced motion.
  *
  * Four beats: the MJ monogram draws while a counter runs to 78 and waits (capped) for
  * fonts and the hero portrait; the counter snaps to 100; the monogram punches with a
